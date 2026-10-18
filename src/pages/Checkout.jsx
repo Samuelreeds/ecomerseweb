@@ -53,17 +53,21 @@ export default function Checkout() {
   });
 
   useEffect(() => {
-    supabase.from('store_settings').select('*').eq('id', 1).single().then(({ data }) => {
-      if (data) {
-        setStoreSettings({
-          shipping_pp_price: data.shipping_pp_price ?? 1.50,
-          shipping_province_price: data.shipping_province_price ?? 2.50,
-          enable_tax: !!data.enable_tax,
-          tax_rate: data.tax_rate ?? 0,
-          require_telegram_checkout: !!data.require_telegram_checkout
-        });
-      }
-    });
+    supabase.from('store_settings')
+      .select('shipping_pp_price, shipping_province_price, enable_tax, tax_rate, require_telegram_checkout')
+      .eq('id', 1)
+      .single()
+      .then(({ data }) => {
+        if (data) {
+          setStoreSettings({
+            shipping_pp_price: data.shipping_pp_price ?? 1.50,
+            shipping_province_price: data.shipping_province_price ?? 2.50,
+            enable_tax: !!data.enable_tax,
+            tax_rate: data.tax_rate ?? 0,
+            require_telegram_checkout: !!data.require_telegram_checkout
+          });
+        }
+      });
     
     // --- ANALYTICS: BEGIN CHECKOUT ---
     if (items.length > 0 && !done) {

@@ -1,8 +1,28 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Instagram, Facebook, Send, ArrowRight } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useQuery } from '@tanstack/react-query';
 
 export default function Footer() {
+  const { data: settings } = useQuery({
+    queryKey: ['store-settings-footer'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('store_settings')
+        .select('contact_email, contact_phone, social_instagram')
+        .eq('id', 1)
+        .single();
+      if (error && error.code !== 'PGRST116') throw error;
+      return data || {};
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const phone = settings?.contact_phone || '096 665 6698';
+  const email = settings?.contact_email || 'noirmtd@gmail.com';
+  const instagramUrl = settings?.social_instagram || 'https://www.instagram.com/noirmtd/';
+
   return (
     <footer className="bg-[#0a0a0a] text-white pt-20 pb-10 border-t border-slate-900 mt-auto">
       {/* Top Section - Newsletter */}
@@ -56,9 +76,9 @@ export default function Footer() {
             <li><Link to="/about" className="hover:text-white transition-colors">About</Link></li>
             <li><Link to="/contact" className="hover:text-white transition-colors">Contact</Link></li>
             <li><Link to="/shop" className="hover:text-white transition-colors">Categories</Link></li>
-            {/* Contact Details */}
-            <li className="pt-2 font-mono text-xs text-slate-400">096 665 6698</li>
-            <li className="font-mono text-xs text-slate-400">noirmtd@gmail.com</li>
+            {/* Syncing Contact Details */}
+            <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
+            <li className="font-mono text-xs text-slate-400">{email}</li>
           </ul>
         </div>
 
@@ -81,7 +101,7 @@ export default function Footer() {
         </p>
         
         <div className="flex items-center gap-6 text-slate-400">
-          <a href="https://www.instagram.com/noirmtd/" target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Instagram">
+          <a href={instagramUrl} target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Instagram">
             <Instagram size={18} />
           </a>
           <a href="https://www.facebook.com/profile.php?id=61592560277118" target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Facebook">

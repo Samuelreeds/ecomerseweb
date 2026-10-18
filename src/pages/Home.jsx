@@ -88,10 +88,9 @@ export default function Home() {
   const newArrivals = products.filter((/** @type {any} */ p) => p.is_new).slice(0, 6);
   const bestSellers = products.filter((/** @type {any} */ p) => p.is_best_seller).slice(0, 6);
 
+  // --- FIXED: Removed the hardcoded template text blocks ---
   let heroHeading = settings?.hero_heading || "WELCOME TO NOIR";
-  if (heroHeading.includes("BARE") || heroHeading.includes("BEAUTY BEGINS")) heroHeading = "WELCOME TO NOIR";
   let heroSubheading = settings?.hero_subheading || "DISCOVER OUR LATEST COLLECTION.";
-  if (heroSubheading.includes("HIGH QUALITY")) heroSubheading = "DISCOVER OUR LATEST COLLECTION.";
 
   const promoHeading = settings?.promo_heading || "The Signature Glow Series.";
   const promoSubheading = settings?.promo_subheading || "The Skin-First Approach";
@@ -122,7 +121,6 @@ export default function Home() {
   return (
     <div className="bg-background">
       <section className="flex flex-col border-b hairline">
-        {/* --- MODIFIED: aspect-[4/1] replaces h-[50vh] md:h-[65vh] --- */}
         <div className="relative w-full aspect-[4/1] overflow-hidden bg-slate-100">
           <div 
             className="flex h-full w-full transition-transform duration-700 ease-in-out"
@@ -151,11 +149,12 @@ export default function Home() {
           )}
         </div>
 
+        {/* --- FIXED: Removed uppercase class from heading and subheading --- */}
         <div className="flex flex-col items-center justify-center text-center py-12 md:py-16 px-6 bg-background">
-          <h1 className="font-display text-2xl md:text-4xl tracking-[-0.03em] uppercase max-w-4xl text-balance">
+          <h1 className="font-display text-2xl md:text-4xl tracking-[-0.03em] max-w-4xl text-balance whitespace-pre-wrap">
             {heroHeading}
           </h1>
-          <p className="text-muted-foreground mt-3 text-xs md:text-sm tracking-wider uppercase">
+          <p className="text-muted-foreground mt-3 text-xs md:text-sm tracking-wider whitespace-pre-wrap">
             {heroSubheading}
           </p>
           
