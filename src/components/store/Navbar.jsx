@@ -85,7 +85,7 @@ export default function Navbar({ onOpenSearch }) {
                               </Link>
                             ))
                           ) : (
-                            <div className="px-5 py-3.5 label-mono text-[11px] text-muted-foreground uppercase">No categories</div>
+                            <div className="px-5 py-3.5 label-mono text-[11px] text-muted-foreground uppercase">{t("No categories", "មិនមានប្រភេទ")}</div>
                           )}
                         </div>
                       </div>
@@ -266,8 +266,8 @@ export default function Navbar({ onOpenSearch }) {
               </div>
 
               <div className="flex items-center gap-6">
-                <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><Heart size={16} /> Wishlist</Link>
-                <Link to="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><User size={16} /> Account</Link>
+                <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><Heart size={16} /> {t("Wishlist", "បញ្ជីប្រាថ្នា")}</Link>
+                <Link to="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><User size={16} /> {t("Account", "គណនី")}</Link>
               </div>
             </div>
           </div>

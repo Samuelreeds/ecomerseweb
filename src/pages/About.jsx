@@ -6,8 +6,10 @@ import { Image } from "@/components/ui/image";
 import Reveal from "@/components/store/Reveal";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from '@tanstack/react-query';
+import { useLocalization } from "@/lib/localization-context";
 
 export default function About() {
+  const { t } = /** @type {any} */ (useLocalization());
   // Fetch dynamic content from store_settings
   const { data: settings, isLoading } = useQuery({
     queryKey: ['store-settings-about'],
@@ -40,22 +42,22 @@ export default function About() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Fallbacks for Hero
-  const heading = settings?.about_heading || "Not a store.\nAn atelier.";
-  const text = settings?.about_text || "MONOLITHIC ATELIER is a digital architectural statement for the future of luxury commerce. We do not build storefronts — we engineer high-fidelity galleries where every garment is treated as a masterwork.";
-  const imageUrl = settings?.about_image || "https://media.base44.com/images/public/6a6358cd1f0a294653264a9c/660472d4b_generated_9f0d643b.png";
+  // Hero: admin content from store_settings. No template fallbacks for brand story or image.
+  const heading = settings?.about_heading || t("About NOIR MTD.", "អំពី NOIR MTD។");
+  const text = settings?.about_text || "";
+  const imageUrl = settings?.about_image || "";
 
-  // Fallbacks for Principles
-  const principlesHeading = settings?.about_principles_heading || "Structural Minimalism.";
+  // Principles: only those filled in by admin are shown; the section hides when none are set.
+  const principlesHeading = settings?.about_principles_heading || "";
   const principles = [
-    { n: "01", t: settings?.about_p1_title || "Visible Architecture", d: settings?.about_p1_desc || "Hairline borders define every section, creating a blueprint-like aesthetic that honors the structure of each garment." },
-    { n: "02", t: settings?.about_p2_title || "Material Inertia", d: settings?.about_p2_desc || "Interactions follow the laws of physical mass. Elements slide into place with weighted ease, suggesting premium craftsmanship." },
-    { n: "03", t: settings?.about_p3_title || "Curated Restraint", d: settings?.about_p3_desc || "The power of negative space. We avoid clutter, allowing each object the room to command attention." },
-  ];
+    { n: "01", t: settings?.about_p1_title, d: settings?.about_p1_desc },
+    { n: "02", t: settings?.about_p2_title, d: settings?.about_p2_desc },
+    { n: "03", t: settings?.about_p3_title, d: settings?.about_p3_desc },
+  ].filter((p) => p.t || p.d);
 
   // Fallbacks for CTA
-  const ctaHeading = settings?.about_cta_heading || "Begin the\nritual of discovery.";
-  const ctaButtonText = settings?.about_cta_button_text || "Enter the Collection";
+  const ctaHeading = settings?.about_cta_heading || t("Begin the\nritual of discovery.", "ចាប់ផ្តើម\nស្វែងរកផលិតផលរបស់យើង។");
+  const ctaButtonText = settings?.about_cta_button_text || t("Enter the Collection", "ស្វែងរកផលិតផល");
   const ctaButtonLink = settings?.about_cta_button_link || "/shop";
 
   return (
@@ -63,7 +65,7 @@ export default function About() {
       {/* Hero */}
       <section className="grid md:grid-cols-2 min-h-[70vh] border-b hairline">
         <div className="flex flex-col justify-center p-6 md:p-14 border-b md:border-b-0 md:border-r hairline">
-          <p className="label-mono text-muted-foreground mb-4">— Manifesto</p>
+          <p className="label-mono text-muted-foreground mb-4">— {t("About", "អំពីយើង")}</p>
           
           {isLoading ? (
             <div className="space-y-4 max-w-md">
@@ -78,33 +80,36 @@ export default function About() {
               <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em] leading-[0.9] whitespace-pre-wrap">
                 {heading}
               </h1>
-              <p className="text-muted-foreground mt-6 max-w-md text-balance whitespace-pre-wrap">
-                {text}
-              </p>
+              {text && (
+                <p className="text-muted-foreground mt-6 max-w-md text-balance whitespace-pre-wrap">
+                  {text}
+                </p>
+              )}
             </>
           )}
         </div>
-        <div className="relative overflow-hidden min-h-[40vh]">
+        <div className="relative overflow-hidden min-h-[40vh] bg-muted">
           {isLoading ? (
             <div className="w-full h-full bg-muted animate-pulse" />
-          ) : (
-            <Image src={imageUrl} alt="Atelier Manifesto" className="w-full h-full ken-burns" fittingType="cover" />
-          )}
+          ) : imageUrl ? (
+            <Image src={imageUrl} alt="NOIR MTD" className="w-full h-full ken-burns" fittingType="cover" />
+          ) : null}
         </div>
       </section>
 
-      {/* Pillars */}
+      {/* Pillars (only when set in admin) */}
+      {(isLoading || principles.length > 0) && (
       <section className="py-16 md:py-24">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8">
           <Reveal className="mb-12">
-            <p className="label-mono text-muted-foreground mb-3">— Principles</p>
+            <p className="label-mono text-muted-foreground mb-3">— {t("Principles", "គោលការណ៍")}</p>
             {isLoading ? (
                <div className="h-12 bg-muted/60 rounded animate-pulse w-64"></div>
-            ) : (
+            ) : principlesHeading ? (
               <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em] whitespace-pre-wrap">
                 {principlesHeading}
               </h2>
-            )}
+            ) : null}
           </Reveal>
           <div className="grid md:grid-cols-3 gap-px bg-border">
             {principles.map((p, i) => (
@@ -127,14 +132,15 @@ export default function About() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Dynamic Events (Archive) */}
       {events.length > 0 && (
         <section className="py-16 md:py-24 border-t hairline">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="mb-12">
-              <p className="label-mono text-muted-foreground mb-3">— Archive</p>
-              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">Past Exhibitions & Pop-Ups.</h2>
+              <p className="label-mono text-muted-foreground mb-3">— {t("Archive", "បណ្ណសារ")}</p>
+              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Past Exhibitions & Pop-Ups.", "ព្រឹត្តិការណ៍ និងការតាំងពិព័រណ៍កន្លងមក។")}</h2>
             </Reveal>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
               {events.map((ev, i) => (
@@ -144,7 +150,7 @@ export default function About() {
                     {ev.image_url ? (
                       <Image src={ev.image_url} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" fittingType="cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-400">NO IMAGE</div>
+                      <div className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-400">{t("NO IMAGE", "គ្មានរូបភាព")}</div>
                     )}
                   </div>
                   

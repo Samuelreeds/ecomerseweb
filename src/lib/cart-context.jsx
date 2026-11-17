@@ -34,7 +34,9 @@ export function CartProvider({ children }) {
         setCartExpiresAt(null);
         localStorage.removeItem("atelier_cart");
         localStorage.removeItem("atelier_cart_expires_at");
-        alert("Your cart reservation has expired. The items have been released.");
+        alert(localStorage.getItem("noir_lang") === "KH"
+          ? "ការកក់ទុកកាបូបរបស់អ្នកបានផុតកំណត់។ ទំនិញត្រូវបានដកចេញ។"
+          : "Your cart reservation has expired. The items have been released.");
       }
     }, 1000);
     return () => clearInterval(interval);

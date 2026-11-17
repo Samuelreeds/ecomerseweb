@@ -4,8 +4,10 @@ import { Mail, Phone, MapPin, ArrowRight, Loader2 } from "lucide-react";
 import Reveal from "@/components/store/Reveal";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from '@tanstack/react-query';
+import { useLocalization } from "@/lib/localization-context";
 
 export default function Contact() {
+  const { t } = /** @type {any} */ (useLocalization());
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,10 +29,10 @@ export default function Contact() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Dynamic Fallbacks
-  const displayEmail = settings?.contact_email || "concierge@monolithic.atelier";
-  const displayPhone = settings?.contact_phone || "+1 (000) 000-0000";
-  const displayAddress = settings?.contact_address || "No. 1 Obsidian Square, Titanium District"; 
+  // Contact details come from store_settings only; empty rows are hidden (no placeholder details).
+  const displayEmail = settings?.contact_email || "";
+  const displayPhone = settings?.contact_phone || "";
+  const displayAddress = settings?.contact_address || "";
 
   const submit = async (/** @type {React.FormEvent} */ e) => {
     e.preventDefault();
@@ -52,7 +54,7 @@ export default function Contact() {
       setTimeout(() => setSent(false), 4000);
     } catch (err) {
       console.error("Failed to send message:", err);
-      alert("Failed to send message. Please try again.");
+      alert(t("Failed to send message. Please try again.", "មិនអាចផ្ញើសារបានទេ។ សូមព្យាយាមម្តងទៀត។"));
     } finally {
       setLoading(false);
     }
@@ -64,8 +66,8 @@ export default function Contact() {
     <div className="bg-background">
       <section className="border-b hairline">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-12 md:py-16">
-          <p className="label-mono text-muted-foreground mb-3">— Get in Touch</p>
-          <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em]">Contact.</h1>
+          <p className="label-mono text-muted-foreground mb-3">— {t("Get in Touch", "ទាក់ទងមកយើង")}</p>
+          <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em]">{t("Contact.", "ទំនាក់ទំនង។")}</h1>
         </div>
       </section>
 
@@ -74,15 +76,15 @@ export default function Contact() {
         <div>
           <Reveal>
             <p className="text-muted-foreground max-w-sm mb-10">
-              For private client services, press inquiries, or wholesale partnerships, our atelier responds within 24 hours.
+              {t("For orders, wholesale or general enquiries, send us a message.", "សម្រាប់ការបញ្ជាទិញ ការលក់ដុំ ឬសំណួរទូទៅ សូមផ្ញើសារមកយើង។")}
             </p>
           </Reveal>
           <div className="space-y-6">
             {[
-              { icon: Mail, label: "Email", value: displayEmail },
-              { icon: Phone, label: "Telephone", value: displayPhone },
-              { icon: MapPin, label: "Atelier", value: displayAddress },
-            ].map((c, i) => (
+              { icon: Mail, label: t("Email", "អ៊ីមែល"), value: displayEmail },
+              { icon: Phone, label: t("Telephone", "ទូរស័ព្ទ"), value: displayPhone },
+              { icon: MapPin, label: t("Address", "អាសយដ្ឋាន"), value: displayAddress },
+            ].filter((c) => c.value).map((c, i) => (
               <Reveal key={c.label} delay={i * 80} className="flex items-start gap-4 border-b hairline pb-6">
                 <c.icon size={18} strokeWidth={1.5} className="mt-1 shrink-0" />
                 <div>
@@ -99,26 +101,26 @@ export default function Contact() {
           <form onSubmit={submit} className="space-y-5">
             <div className="grid sm:grid-cols-2 gap-5">
               <div>
-                <label className="label-mono text-muted-foreground block mb-2">Name</label>
+                <label className="label-mono text-muted-foreground block mb-2">{t("Name", "ឈ្មោះ")}</label>
                 <input required className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} disabled={loading} />
               </div>
               <div>
-                <label className="label-mono text-muted-foreground block mb-2">Email</label>
+                <label className="label-mono text-muted-foreground block mb-2">{t("Email", "អ៊ីមែល")}</label>
                 <input required type="email" className={inputCls} value={form.email} onChange={(e) => set("email", e.target.value)} disabled={loading} />
               </div>
             </div>
             <div>
-              <label className="label-mono text-muted-foreground block mb-2">Subject</label>
+              <label className="label-mono text-muted-foreground block mb-2">{t("Subject", "ប្រធានបទ")}</label>
               <input className={inputCls} value={form.subject} onChange={(e) => set("subject", e.target.value)} disabled={loading} />
             </div>
             <div>
-              <label className="label-mono text-muted-foreground block mb-2">Message</label>
+              <label className="label-mono text-muted-foreground block mb-2">{t("Message", "សារ")}</label>
               <textarea required rows={6} className={`${inputCls} resize-none`} value={form.message} onChange={(e) => set("message", e.target.value)} disabled={loading} />
             </div>
             <button type="submit" disabled={loading} className="w-full bg-foreground text-background py-4 label-mono flex items-center justify-center gap-2 hover:bg-foreground/85 transition-colors disabled:opacity-50">
-              {loading ? <Loader2 size={14} className="animate-spin" /> : <>Send Message <ArrowRight size={14} /></>}
+              {loading ? <Loader2 size={14} className="animate-spin" /> : <>{t("Send Message", "ផ្ញើសារ")} <ArrowRight size={14} /></>}
             </button>
-            {sent && <p className="label-mono text-center text-muted-foreground">— Message received. We will respond shortly.</p>}
+            {sent && <p className="label-mono text-center text-muted-foreground">— {t("Message received. We will respond shortly.", "បានទទួលសាររបស់អ្នកហើយ។ យើងនឹងឆ្លើយតបក្នុងពេលឆាប់ៗ។")}</p>}
           </form>
         </Reveal>
       </div>

@@ -8,6 +8,7 @@ import Reveal from "@/components/store/Reveal";
 import ProductCard from "@/components/store/ProductCard";
 import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
+import { useLocalization } from "@/lib/localization-context";
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 
 /** @type {any} */
@@ -40,6 +41,7 @@ export default function Home() {
   });
 
   const { user } = /** @type {any} */ (useAuth());
+  const { t } = /** @type {any} */ (useLocalization());
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
   const [settings, setSettings] = useState(/** @type {any} */ (null));
   const [sliders, setSliders] = useState(/** @type {any[]} */ ([]));
@@ -175,8 +177,9 @@ export default function Home() {
         <div className="flex marquee-track whitespace-nowrap">
           {[...Array(2)].map((_, k) => (
             <div key={k} className="flex items-center shrink-0">
-              {["Cruelty-Free Formulas", "—", "Botanical Extracts", "—", "Dermatologist Tested", "—", "Radiant Finish", "—", "Clean Beauty", "—"].map((t, i) => (
-                <span key={i} className="label-mono mx-6 opacity-80">{t}</span>
+              {/* Neutral brand line only — no unverified product claims */}
+              {["NOIR MTD", "—", t("Beauty", "សម្ផស្ស"), "—", t("Skincare", "ថែរក្សាស្បែក"), "—", t("Official Store", "ហាងផ្លូវការ"), "—"].map((word, i) => (
+                <span key={i} className="label-mono mx-6 opacity-80">{word}</span>
               ))}
             </div>
           ))}
@@ -188,12 +191,12 @@ export default function Home() {
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— Featured</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">The Edit.</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Featured", "ពិសេស")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("The Edit.", "ជម្រើសពិសេស។")}</h2>
               </div>
               <div className="hidden md:flex items-center gap-2">
-                <button onClick={() => scrollRack(-1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label="Scroll left">←</button>
-                <button onClick={() => scrollRack(1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label="Scroll right">→</button>
+                <button onClick={() => scrollRack(-1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll left", "រំកិលទៅឆ្វេង")}>←</button>
+                <button onClick={() => scrollRack(1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll right", "រំកិលទៅស្តាំ")}>→</button>
               </div>
             </Reveal>
           </div>
@@ -210,8 +213,8 @@ export default function Home() {
       <section className="border-y hairline py-16 md:py-24">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8">
           <Reveal className="mb-10">
-            <p className="label-mono text-muted-foreground mb-3">— Departments</p>
-            <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">Browse by Category.</h2>
+            <p className="label-mono text-muted-foreground mb-3">— {t("Departments", "ប្រភេទ")}</p>
+            <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Browse by Category.", "ស្វែងរកតាមប្រភេទ។")}</h2>
           </Reveal>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
             {activeCategories.map((/** @type {any} */ cat, /** @type {number} */ i) => {
@@ -222,7 +225,7 @@ export default function Home() {
                     <Image src={cat.image} alt={catTitle} className="w-full h-full group-hover:scale-105 transition-transform duration-[1.2s]" fittingType="cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6 text-white flex items-end justify-between">
-                      <span className="font-display text-xl md:text-2xl tracking-[-0.04em]">{catTitle}</span>
+                      <span className="font-display text-xl md:text-2xl tracking-[-0.04em]">{t(catTitle, cat.name_khmer)}</span>
                       <ArrowUpRight size={18} strokeWidth={1.5} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                     </div>
                   </Link>
@@ -238,10 +241,10 @@ export default function Home() {
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— Just Arrived</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">New Formulas.</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Just Arrived", "ទើបមកដល់")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("New Formulas.", "ផលិតផលថ្មី។")}</h2>
               </div>
-              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">View All</Link>
+              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">{t("View All", "មើលទាំងអស់")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-5 gap-y-10">
               {newArrivals.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -275,10 +278,10 @@ export default function Home() {
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— Most Coveted</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">Cult Favorites.</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Most Coveted", "ពេញនិយមបំផុត")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Cult Favorites.", "លក់ដាច់បំផុត។")}</h2>
               </div>
-              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">View All</Link>
+              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">{t("View All", "មើលទាំងអស់")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-10">
               {bestSellers.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -307,7 +310,7 @@ export default function Home() {
             <button 
               onClick={closeAdModal}
               className="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-md text-white rounded-full transition-colors"
-              aria-label="Close Advertisement"
+              aria-label={t("Close advertisement", "បិទការផ្សាយពាណិជ្ជកម្ម")}
             >
               <X size={18} strokeWidth={2} />
             </button>

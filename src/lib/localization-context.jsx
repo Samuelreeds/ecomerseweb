@@ -15,6 +15,8 @@ export function LocalizationProvider({ children }) {
   // Persist preferences
   useEffect(() => {
     localStorage.setItem('noir_lang', language);
+    // Let the browser (and Khmer typography rules in index.css) know the page language.
+    document.documentElement.lang = language === 'KH' ? 'km' : 'en';
   }, [language]);
 
   useEffect(() => {

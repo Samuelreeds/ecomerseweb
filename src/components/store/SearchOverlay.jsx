@@ -16,7 +16,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { user } = /** @type {any} */ (useAuth());
-  const { formatPrice } = /** @type {any} */ (useLocalization());
+  const { formatPrice, t } = /** @type {any} */ (useLocalization());
 
   useEffect(() => {
     if (!open) { setQ(""); setResults([]); return; }
@@ -28,7 +28,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
   useEffect(() => {
     if (!q.trim()) { setResults([]); return; }
     setLoading(true);
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         // Fetch products and filter locally exactly as the old code did for speed/fuzzy matching
         const { data: all } = await supabase
@@ -53,7 +53,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
       } catch { setResults([]); }
       setLoading(false);
     }, 250);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [q, user]);
 
   if (!open) return null;
@@ -69,18 +69,18 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, SKU, barcode…"
+              placeholder={t("Search products…", "ស្វែងរកផលិតផល…")}
               className="flex-1 bg-transparent outline-none font-display text-2xl md:text-4xl tracking-[-0.04em] placeholder:text-muted-foreground/50"
             />
-            <button onClick={onClose} aria-label="Close search"><X size={20} strokeWidth={1.5} /></button>
+            <button onClick={onClose} aria-label={t("Close search", "បិទការស្វែងរក")}><X size={20} strokeWidth={1.5} /></button>
           </div>
 
           {q.trim() && (
             <div className="py-6">
               {loading ? (
-                <p className="label-mono text-muted-foreground">Searching…</p>
+                <p className="label-mono text-muted-foreground">{t("Searching…", "កំពុងស្វែងរក…")}</p>
               ) : results.length === 0 ? (
-                <p className="label-mono text-muted-foreground">No objects found for "{q}".</p>
+                <p className="label-mono text-muted-foreground">{t(`No products found for "${q}".`, `រកមិនឃើញផលិតផលសម្រាប់ "${q}" ទេ។`)}</p>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                   {results.map((/** @type {any} */ p) => (
@@ -88,7 +88,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
                       <div className="aspect-[4/5] bg-muted overflow-hidden">
                         {p.images?.[0] && <Image src={p.images[0]} alt={p.name} className="w-full h-full group-hover:scale-105 transition-transform duration-700" fittingType="fill" />}
                       </div>
-                      <p className="text-xs mt-2 truncate">{p.name}</p>
+                      <p className="text-xs mt-2 truncate">{t(p.name, p.name_khmer)}</p>
                       {p.discount_price != null && p.discount_price < p.price ? (
                         <p className="font-mono text-xs">
                           <span className="line-through text-muted-foreground mr-1.5">{formatPrice(p.price)}</span>

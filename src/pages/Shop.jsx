@@ -215,7 +215,7 @@ export default function Shop() {
           <p className="label-mono text-muted-foreground mb-3">— {t("The Collection", "បណ្តុំផលិតផល")}</p>
           <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em]">{t("Shop.", "ទិញទំនិញ.")}</h1>
           <p className="text-muted-foreground mt-3 text-sm">
-            {filtered.length} {t("objects", "វត្ថុ")}
+            {filtered.length} {t("products", "ផលិតផល")}
             {activeCount > 0 ? ` · ${activeCount} ${t("filters active", "តម្រងសកម្ម")}` : ""}
           </p>
         </div>
@@ -248,7 +248,7 @@ export default function Shop() {
             </div>
           ) : paged.length === 0 ? (
             <div className="py-24 text-center">
-              <p className="font-display text-3xl tracking-[-0.04em]">{t("No objects found.", "រកមិនឃើញវត្ថុទេ។")}</p>
+              <p className="font-display text-3xl tracking-[-0.04em]">{t("No products found.", "រកមិនឃើញផលិតផលទេ។")}</p>
               <p className="text-muted-foreground mt-2 text-sm">{t("Adjust your filters to broaden the collection.", "កែសម្រួលតម្រងរបស់អ្នកដើម្បីពង្រីកការស្វែងរក។")}</p>
               {activeCount > 0 && <button onClick={clearAll} className="label-mono underline underline-offset-4 mt-4">{t("Clear filters", "លុបចោលតម្រង")}</button>}
             </div>

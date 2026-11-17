@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { Instagram, Facebook, Send, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useQuery } from '@tanstack/react-query';
+import { useLocalization } from '@/lib/localization-context';
 
 export default function Footer() {
+  const { t } = /** @type {any} */ (useLocalization());
   const { data: settings } = useQuery({
     queryKey: ['store-settings-footer'],
     queryFn: async () => {
@@ -28,12 +30,12 @@ export default function Footer() {
       {/* Top Section - Newsletter */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 mb-24 grid md:grid-cols-2 gap-12 items-end">
         <div>
-          <p className="label-mono text-xs text-slate-400 mb-6 tracking-widest uppercase">— DISPATCH 01</p>
+          <p className="label-mono text-xs text-slate-400 mb-6 tracking-widest uppercase">— {t("Newsletter", "ព្រឹត្តិបត្រ")}</p>
           <h2 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-[-0.04em] leading-tight mb-6">
-            JOIN<br/>NOIR MTD.
+            {t("JOIN", "ចូលរួមជាមួយ")}<br/>NOIR MTD.
           </h2>
           <p className="text-slate-400 text-sm max-w-md leading-relaxed">
-            Receive private releases, archival editorials, and early access to seasonal drops. No noise — only signal.
+            {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។")}
           </p>
         </div>
         <div className="relative">
@@ -43,7 +45,7 @@ export default function Footer() {
             className="w-full bg-transparent border-b border-slate-700 py-4 pr-32 outline-none focus:border-white transition-colors font-mono text-sm text-white placeholder:text-slate-500"
           />
           <button className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase hover:text-slate-300 transition-colors flex items-center gap-2">
-            Subscribe <ArrowRight size={14} />
+            {t("Subscribe", "ចុះឈ្មោះ")} <ArrowRight size={14} />
           </button>
         </div>
       </div>
@@ -55,27 +57,27 @@ export default function Footer() {
         <div className="md:col-span-1">
           <h3 className="font-display text-lg tracking-[-0.02em] mb-4 uppercase">NOIR MTD</h3>
           <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
-            Structural Minimalism for luxury fashion. A digital gallery where every garment is a masterwork.
+            {t("Beauty and skincare, curated by NOIR MTD.", "ផលិតផលសម្ផស្ស និងថែរក្សាស្បែក ជ្រើសរើសដោយ NOIR MTD។")}
           </p>
         </div>
         
         {/* Column 2: Shop */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">Shop</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Shop", "ហាង")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/shop" className="hover:text-white transition-colors">All Products</Link></li>
-            <li><Link to="/shop?filter=new" className="hover:text-white transition-colors">New Arrivals</Link></li>
-            <li><Link to="/shop?filter=best" className="hover:text-white transition-colors">Best Sellers</Link></li>
+            <li><Link to="/shop" className="hover:text-white transition-colors">{t("All Products", "ផលិតផលទាំងអស់")}</Link></li>
+            <li><Link to="/shop?filter=new" className="hover:text-white transition-colors">{t("New Arrivals", "ផលិតផលថ្មី")}</Link></li>
+            <li><Link to="/shop?filter=best" className="hover:text-white transition-colors">{t("Best Sellers", "លក់ដាច់បំផុត")}</Link></li>
           </ul>
         </div>
 
         {/* Column 3: House & Contact */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">House</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Company", "ក្រុមហ៊ុន")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/about" className="hover:text-white transition-colors">About</Link></li>
-            <li><Link to="/contact" className="hover:text-white transition-colors">Contact</Link></li>
-            <li><Link to="/shop" className="hover:text-white transition-colors">Categories</Link></li>
+            <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង")}</Link></li>
+            <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង")}</Link></li>
+            <li><Link to="/shop" className="hover:text-white transition-colors">{t("Categories", "ប្រភេទ")}</Link></li>
             {/* Syncing Contact Details */}
             <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
             <li className="font-mono text-xs text-slate-400">{email}</li>
@@ -84,12 +86,12 @@ export default function Footer() {
 
         {/* Column 4: Legal */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">Legal</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Legal", "ច្បាប់")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/legal#privacy" className="hover:text-white transition-colors">Privacy</Link></li>
-            <li><Link to="/legal#terms" className="hover:text-white transition-colors">Terms</Link></li>
-            <li><Link to="/legal#shipping" className="hover:text-white transition-colors">Shipping</Link></li>
-            <li><Link to="/legal#returns" className="hover:text-white transition-colors">Returns</Link></li>
+            <li><Link to="/legal#privacy" className="hover:text-white transition-colors">{t("Privacy", "ឯកជនភាព")}</Link></li>
+            <li><Link to="/legal#terms" className="hover:text-white transition-colors">{t("Terms", "លក្ខខណ្ឌ")}</Link></li>
+            <li><Link to="/legal#shipping" className="hover:text-white transition-colors">{t("Shipping", "ការដឹកជញ្ជូន")}</Link></li>
+            <li><Link to="/legal#returns" className="hover:text-white transition-colors">{t("Returns", "ការប្តូរយកវិញ")}</Link></li>
           </ul>
         </div>
       </div>
@@ -97,7 +99,7 @@ export default function Footer() {
       {/* Bottom Section - Copyright & Socials */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <p className="label-mono text-[10px] text-slate-500 tracking-widest uppercase">
-          © {new Date().getFullYear()} NOIR MTD — All Rights Reserved
+          © {new Date().getFullYear()} NOIR MTD — {t("All Rights Reserved", "រក្សាសិទ្ធិគ្រប់យ៉ាង")}
         </p>
         
         <div className="flex items-center gap-6 text-slate-400">

@@ -111,7 +111,7 @@ export default function ProductCard({ product, index = 0 }) {
         <div className="min-w-0">
           {/* Translates Product Name using name_khmer from DB */}
           <h3 className="text-sm font-medium truncate">{t(product.name, product.name_khmer)}</h3>
-          <p className="label-mono text-muted-foreground mt-0.5 truncate">{t(product.material || "Premium Fabric", product.material || "ក្រណាត់ពិសេស")}</p>
+          {product.material && <p className="label-mono text-muted-foreground mt-0.5 truncate">{product.material}</p>}
         </div>
         <div className="text-right shrink-0">
           {/* Automatically formats price into USD or KHR */}

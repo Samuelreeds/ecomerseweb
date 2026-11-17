@@ -166,3 +166,25 @@
     -webkit-backdrop-filter: blur(18px) saturate(140%);
   }
 }
+/* ------------------------------------------------------------------
+   Khmer language (html[lang="km"], set by localization-context)
+   - Kantumruy Pro for all text while Khmer is selected
+   - Wide/negative letter-spacing breaks Khmer glyph clusters: reset it
+   - Tight display line-heights clip Khmer subscript consonants: relax them
+   English (lang="en") styling is unchanged.
+------------------------------------------------------------------- */
+html:lang(km) {
+  --font-heading: 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif;
+}
+html:lang(km) .font-display,
+html:lang(km) .label-mono,
+html:lang(km) [class*="tracking-"] {
+  letter-spacing: normal;
+  text-transform: none;
+}
+html:lang(km) .font-display {
+  line-height: 1.3;
+}

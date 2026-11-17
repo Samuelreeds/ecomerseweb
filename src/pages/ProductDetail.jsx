@@ -165,7 +165,7 @@ export default function ProductDetail() {
     return <div className="min-h-[60vh] flex items-center justify-center bg-background"><div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" /></div>;
   }
   if (!product || !selectedVariant) {
-    return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Object not found.", "រកមិនឃើញវត្ថុទេ")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ")}</Link></div>;
+    return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ")}</Link></div>;
   }
 
   const liked = isInWishlist(product.id);
@@ -331,8 +331,9 @@ export default function ProductDetail() {
 
           {/* TASK 4: Editable Trust Badges */}
           <div className="mt-8 space-y-3 border-t hairline pt-6">
-            <div className="flex items-center gap-3 text-sm text-muted-foreground"><Truck size={16} /> {storeSettings?.product_trust_1 || t("Complimentary global shipping over $250", "ដឹកជញ្ជូនឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញលើសពី 250 ដុល្លារ")}</div>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground"><RotateCcw size={16} /> {storeSettings?.product_trust_2 || t("30-day returns on unworn garments", "ត្រលប់មកវិញក្នុងរយៈពេល 30 ថ្ងៃ")}</div>
+            {/* Shipping / returns lines only show when set in admin (no invented policy fallbacks). */}
+            {storeSettings?.product_trust_1 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Truck size={16} /> {storeSettings.product_trust_1}</div>}
+            {storeSettings?.product_trust_2 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><RotateCcw size={16} /> {storeSettings.product_trust_2}</div>}
             <div className="flex items-center gap-3 text-sm text-muted-foreground"><Shield size={16} /> {storeSettings?.product_trust_3 || t("Authenticated & quality assured", "ធានាគុណភាពពិតប្រាកដ")}</div>
           </div>
         </div>
