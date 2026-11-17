@@ -87,16 +87,9 @@ export default function CartDrawer() {
               <div className="flex justify-between label-mono text-muted-foreground">
                 <span>{t("Subtotal", "សរុបរង")}</span><span className="font-mono text-foreground">{formatPrice(totals.subtotal)}</span>
               </div>
-              <div className="flex justify-between label-mono text-muted-foreground">
-                <span>{t("Shipping", "ថ្លៃដឹកជញ្ជូន")}</span><span className="font-mono text-foreground">{totals.shippingFee === 0 ? t("Complimentary", "ឥតគិតថ្លៃ") : formatPrice(totals.shippingFee)}</span>
-              </div>
-              <div className="flex justify-between label-mono text-muted-foreground">
-                <span>{t("Tax (est.)", "ពន្ធ (ប៉ាន់ស្មាន)")}</span><span className="font-mono text-foreground">{formatPrice(totals.tax)}</span>
-              </div>
-              <div className="flex justify-between pt-3 border-t hairline">
-                <span className="font-display text-sm uppercase">{t("Total", "សរុប")}</span>
-                <span className="font-mono text-lg">{formatPrice(totals.total)}</span>
-              </div>
+              <p className="label-mono text-muted-foreground text-[10px]">
+                {t("Shipping & tax calculated at checkout", "ថ្លៃដឹកជញ្ជូន និងពន្ធនឹងត្រូវគណនានៅពេលទូទាត់")}
+              </p>
               <Link
                 to="/checkout"
                 onClick={closeDrawer}

@@ -19,7 +19,7 @@ const Image = BaseImage;
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addItem, toggleWishlist, isInWishlist } = /** @type {any} */ (useCart());
+  const { addItem, toggleWishlist, isInWishlist, closeDrawer } = /** @type {any} */ (useCart());
   const { formatPrice, t = (k, d) => d, currency } = /** @type {any} */ (useLocalization() || {});
   const { user } = useAuth(); 
 
@@ -296,7 +296,7 @@ export default function ProductDetail() {
               <ShoppingBag size={15} /> {soldOut ? t("Out of Stock", "អស់ពីស្តុក") : t("Add to Bag", "បន្ថែមទៅកាបូប")}
             </button>
             <div className="grid grid-cols-[1fr_auto] gap-3">
-              <button onClick={() => { handleAdd(); navigate("/checkout"); }} disabled={soldOut} className="border border-foreground bg-background text-foreground py-4 label-mono hover:bg-foreground hover:text-background transition-colors disabled:opacity-40">
+              <button onClick={() => { handleAdd(); closeDrawer(); navigate("/checkout"); }} disabled={soldOut} className="border border-foreground bg-background text-foreground py-4 label-mono hover:bg-foreground hover:text-background transition-colors disabled:opacity-40">
                 {t("Buy Now", "ទិញឥឡូវនេះ")}
               </button>
               <button onClick={() => toggleWishlist(product.id)} aria-label="Wishlist" className="border hairline bg-background px-5 flex items-center justify-center hover:border-foreground transition-colors">

@@ -1,7 +1,7 @@
 // @ts-nocheck
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, ChevronDown, Lock, ArrowRight, Smartphone, Clock, UploadCloud } from "lucide-react";
+import { Check, ChevronDown, Lock, ArrowRight, Smartphone, Clock, UploadCloud, X, QrCode } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/AuthContext";
 import { useLocalization } from "@/lib/localization-context";
@@ -21,6 +21,10 @@ const CAMBODIA_PROVINCES = [
   "Pursat", "Ratanakiri", "Siem Reap", "Stung Treng", "Svay Rieng",
   "Takeo", "Tboung Khmum"
 ];
+
+// Merchant KHQR image. Intentionally empty until the real merchant KHQR is provided.
+// Never put a generated, demo or placeholder QR here — customers may scan and pay it.
+const MERCHANT_KHQR_IMAGE_URL = null;
 
 export default function Checkout() {
   const { items, totals, clearCart, cartExpiresAt } = /** @type {any} */ (useCart());
@@ -43,6 +47,17 @@ export default function Checkout() {
   const [showCartExpiredModal, setShowCartExpiredModal] = useState(false);
   const [showProvinceDropdown, setShowProvinceDropdown] = useState(false);
   const [showQRPopup, setShowQRPopup] = useState(false);
+  const submittingRef = useRef(false);
+
+  // Close the payment popup with Escape (keeps the created order and selected receipt).
+  useEffect(() => {
+    if (!showQRPopup) return;
+    const onKey = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key === "Escape" && !uploading) setShowQRPopup(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showQRPopup, uploading]);
 
   const [storeSettings, setStoreSettings] = useState({
     shipping_pp_price: 1.50,
@@ -71,7 +86,7 @@ export default function Checkout() {
     
     // --- ANALYTICS: BEGIN CHECKOUT ---
     if (items.length > 0 && !done) {
-      trackEvent('begin_checkout', { value: totals.total });
+      trackEvent('begin_checkout', { value: totals.subtotal });
     }
   }, []);
 
@@ -109,6 +124,14 @@ export default function Checkout() {
   };
 
   const handlePlaceOrderClick = async () => {
+    // An order already exists for this checkout: reopen its payment step instead of creating another.
+    if (createdOrder) {
+      setShowQRPopup(true);
+      return;
+    }
+    // Guard against repeated clicks before the `placing` state re-renders the button.
+    if (submittingRef.current) return;
+
     if (cartExpiresAt && Date.now() > parseInt(cartExpiresAt, 10)) {
       setShowCartExpiredModal(true); return; 
     }
@@ -122,10 +145,11 @@ export default function Checkout() {
       return;
     }
 
+    submittingRef.current = true;
     setPlacing(true);
     try {
       const finalUserId = (user && user.id) ? user.id : null;
-      
+
       const mappedItems = items.map((/** @type {any} */ i) => {
         const cleanProductId = i.product_id || (typeof i.id === 'string' && i.id.includes('-') && i.id.length > 36 ? i.id.substring(0, 36) : i.id);
         return {
@@ -150,7 +174,8 @@ export default function Checkout() {
         throw new Error(rpcError.message);
       }
 
-      setCreatedOrder({ id: orderId });
+      // Snapshot the total shown at order creation so the payment step does not drift if the cart changes.
+      setCreatedOrder({ id: orderId, total: activeTotal });
       setShowQRPopup(true);
     } catch (/** @type {any} */ e) {
       console.error("Order Creation Error:", e);
@@ -173,6 +198,7 @@ export default function Checkout() {
       }
       alert(e.message || t("Order could not be initialized.", "មិនអាចចាប់ផ្តើមការបញ្ជាទិញទេ។"));
     }
+    submittingRef.current = false;
     setPlacing(false);
   };
 
@@ -200,7 +226,7 @@ export default function Checkout() {
       // --- ANALYTICS: PURCHASE CONVERSION ---
       trackEvent('purchase', {
         order_id: createdOrder.id,
-        value: activeTotal,
+        value: createdOrder.total ?? activeTotal,
         metadata: { items: items.length }
       });
 
@@ -260,7 +286,7 @@ export default function Checkout() {
     );
   }
 
-  if (items.length === 0 && !showQRPopup) {
+  if (items.length === 0 && !showQRPopup && !createdOrder) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center gap-4">
         <p className="font-display text-3xl tracking-[-0.04em]">{t("Your bag is empty.", "កាបូបរបស់អ្នកទទេរ។")}</p>
@@ -334,8 +360,18 @@ export default function Checkout() {
             </div>
           </div>
 
-          <button onClick={handlePlaceOrderClick} disabled={!validDelivery || placing} className="w-full bg-foreground text-background py-5 mt-6 label-mono flex items-center justify-center gap-2 disabled:opacity-40 transition-opacity hover:opacity-90">
-            {placing ? t("Processing...", "កំពុងដំណើរការ...") : <>{t("Confirm Details & Pay", "បញ្ជាក់ព័ត៌មាន និងបង់ប្រាក់")} — {formatPrice(activeTotal)}</>}
+          {createdOrder && (
+            <div className="border hairline bg-muted/10 p-4 mt-6 font-mono text-xs text-muted-foreground leading-relaxed">
+              {t("Order", "ការបញ្ជាទិញ")} <span className="text-foreground">MA-{createdOrder.id?.slice(-8).toUpperCase()}</span> {t("has already been created and is awaiting payment. Changes made here will not update it.", "ត្រូវបានបង្កើតរួចហើយ ហើយកំពុងរង់ចាំការបង់ប្រាក់។ ការផ្លាស់ប្តូរនៅទីនេះនឹងមិនធ្វើបច្ចុប្បន្នភាពវាទេ។")}
+            </div>
+          )}
+
+          <button onClick={handlePlaceOrderClick} disabled={(!createdOrder && !validDelivery) || placing} className="w-full bg-foreground text-background py-5 mt-6 label-mono flex items-center justify-center gap-2 disabled:opacity-40 transition-opacity hover:opacity-90">
+            {placing
+              ? t("Processing...", "កំពុងដំណើរការ...")
+              : createdOrder
+                ? <>{t("Continue to Payment", "បន្តទៅការបង់ប្រាក់")} — {formatPrice(createdOrder.total ?? activeTotal)}</>
+                : <>{t("Confirm Details & Pay", "បញ្ជាក់ព័ត៌មាន និងបង់ប្រាក់")} — {formatPrice(activeTotal)}</>}
           </button>
           <p className="flex items-center justify-center gap-2 mt-4 label-mono text-muted-foreground text-[10px]"><Lock size={11} /> {t("Secure encrypted checkout", "ការទូទាត់ត្រូវបានអ៊ិនគ្រីបដោយសុវត្ថិភាព")}</p>
         </div>
@@ -398,19 +434,24 @@ export default function Checkout() {
               <Smartphone size={32} />
             </div>
             <h3 className="font-display text-2xl tracking-[-0.04em] mb-2">
-              {!user ? "Sign In Required" : "Telegram Required"}
+              {!user ? t("Sign In Required", "តម្រូវឱ្យចូលគណនី") : t("Telegram Required", "តម្រូវឱ្យប្រើ Telegram")}
             </h3>
-            <p className="text-muted-foreground mb-8 font-mono text-sm px-4">
-              {!user 
-                ? "Please sign in to securely track and complete your order." 
-                : "This order requires a connected Telegram account for security and tracking."}
+            <p className="text-muted-foreground mb-3 font-mono text-sm px-4">
+              {!user
+                ? t("Please sign in with Telegram to securely track and complete your order.", "សូមចូលគណនីតាម Telegram ដើម្បីតាមដាន និងបញ្ចប់ការបញ្ជាទិញរបស់អ្នកដោយសុវត្ថិភាព។")
+                : t("This order requires a Telegram account. Please sign out, then sign in with Telegram.", "ការបញ្ជាទិញនេះតម្រូវឱ្យមានគណនី Telegram។ សូមចាកចេញ រួចចូលគណនីម្តងទៀតតាម Telegram។")}
+            </p>
+            <p className="text-muted-foreground mb-8 font-mono text-[11px] px-4">
+              {t("Your bag will be kept. Return to checkout after signing in.", "កាបូបរបស់អ្នកនឹងត្រូវបានរក្សាទុក។ សូមត្រឡប់មកការទូទាត់វិញបន្ទាប់ពីចូលគណនី។")}
             </p>
             <div className="space-y-3">
-              <button onClick={() => alert("Telegram Login Integration Coming Soon!")} className="w-full py-3.5 bg-[#229ED9] text-white label-mono transition-opacity hover:opacity-90 flex justify-center items-center gap-2">
-                Continue with Telegram
-              </button>
+              {!user && (
+                <Link to="/login" className="w-full py-3.5 bg-[#229ED9] text-white label-mono transition-opacity hover:opacity-90 flex justify-center items-center gap-2">
+                  {t("Sign In with Telegram", "ចូលគណនីតាម Telegram")}
+                </Link>
+              )}
               <button onClick={() => setShowAuthModal(false)} className="w-full py-3.5 border hairline label-mono hover:bg-muted/50 transition-colors text-muted-foreground">
-                Cancel
+                {t("Cancel", "បោះបង់")}
               </button>
             </div>
           </div>
@@ -420,22 +461,51 @@ export default function Checkout() {
       {/* --- QR PAYMENT POPUP WITH FILE UPLOAD --- */}
       {showQRPopup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/90 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-background border hairline max-w-sm w-full p-6 shadow-2xl inertia-fade relative my-8">
+          <div role="dialog" aria-modal="true" aria-labelledby="khqr-title" className="bg-background border hairline max-w-sm w-full p-6 shadow-2xl inertia-fade relative my-8">
+            <button
+              type="button"
+              onClick={() => setShowQRPopup(false)}
+              disabled={uploading}
+              aria-label={t("Close", "បិទ")}
+              className="absolute top-3 right-3 p-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+            >
+              <X size={18} />
+            </button>
+
             <div className="text-center mb-6">
-              <h3 className="font-display text-2xl tracking-[-0.04em] uppercase">{t("Complete Payment", "បញ្ចប់ការបង់ប្រាក់")}</h3>
+              <h3 id="khqr-title" className="font-display text-2xl tracking-[-0.04em] uppercase">{t("Complete Payment", "បញ្ចប់ការបង់ប្រាក់")}</h3>
               <p className="text-muted-foreground font-mono text-xs mt-2">{t("Order", "ការបញ្ជាទិញ")} <span className="text-foreground">MA-{createdOrder?.id?.slice(-8).toUpperCase()}</span> {t("saved successfully.", "បានរក្សាទុកដោយជោគជ័យ។")}</p>
             </div>
 
             <div className="border hairline bg-muted/10 p-6 flex flex-col items-center mb-6">
-              <p className="font-mono text-sm text-foreground mb-4 uppercase tracking-wider font-semibold">{t("Total", "សរុប")}: {formatPrice(activeTotal)}</p>
-              <div className="w-48 h-48 bg-white p-2 border hairline mb-4">
-                <img 
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=MONOLITHIC_ATELIER_KHQR_PLACEHOLDER" 
-                  alt="Company KHQR" 
-                  className="w-full h-full object-contain" 
-                />
-              </div>
-              <p className="label-mono text-muted-foreground text-[10px] text-center">{t("Scan with any Cambodia banking app (KHQR) to transfer.", "ស្កេនជាមួយកម្មវិធីធនាគារកម្ពុជាណាមួយ (KHQR) ដើម្បីផ្ទេរប្រាក់។")}</p>
+              <p className="font-mono text-sm text-foreground mb-4 uppercase tracking-wider font-semibold">{t("Total", "សរុប")}: {formatPrice(createdOrder?.total ?? activeTotal)}</p>
+              {MERCHANT_KHQR_IMAGE_URL ? (
+                <>
+                  <div className="w-48 h-48 bg-white p-2 border hairline mb-4">
+                    <img
+                      src={MERCHANT_KHQR_IMAGE_URL}
+                      alt={t("Merchant KHQR", "KHQR របស់ហាង")}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <p className="label-mono text-muted-foreground text-[10px] text-center">{t("Scan with any Cambodia banking app (KHQR) to transfer.", "ស្កេនជាមួយកម្មវិធីធនាគារកម្ពុជាណាមួយ (KHQR) ដើម្បីផ្ទេរប្រាក់។")}</p>
+                </>
+              ) : (
+                <>
+                  <div
+                    className="w-48 h-48 border border-dashed hairline mb-4 flex flex-col items-center justify-center gap-2 text-muted-foreground"
+                    aria-label={t("KHQR not configured", "KHQR មិនទាន់កំណត់")}
+                  >
+                    <QrCode size={28} strokeWidth={1} />
+                    <span className="label-mono text-[10px]">{t("Not configured", "មិនទាន់កំណត់")}</span>
+                  </div>
+                  <p className="font-mono text-xs text-foreground text-center leading-relaxed">{t("KHQR payment is not available yet.", "ការបង់ប្រាក់តាម KHQR មិនទាន់មាននៅឡើយទេ។")}</p>
+                  <p className="font-mono text-[11px] text-muted-foreground text-center leading-relaxed mt-2">
+                    {t("Your order has been saved. Please do not make a transfer until you have received payment details from us.", "ការបញ្ជាទិញរបស់អ្នកត្រូវបានរក្សាទុក។ សូមកុំផ្ទេរប្រាក់រហូតដល់អ្នកទទួលបានព័ត៌មានបង់ប្រាក់ពីយើង។")}{" "}
+                    <Link to="/contact" className="underline text-foreground">{t("Contact us", "ទាក់ទងមកយើង")}</Link>
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="space-y-2 mb-6">
@@ -460,6 +530,16 @@ export default function Checkout() {
               className="w-full bg-foreground text-background py-4 mt-2 label-mono flex items-center justify-center gap-2 disabled:opacity-40 transition-opacity hover:opacity-90"
             >
               {uploading ? t("Submitting...", "កំពុងបញ្ជូន...") : t("I Have Paid — Complete Order", "ខ្ញុំបានបង់ប្រាក់រួចហើយ — បញ្ចប់ការបញ្ជាទិញ")}
+            </button>
+            <p className="label-mono text-muted-foreground text-[10px] text-center mt-3">{t("Uploaded receipts are reviewed by our team before payment is confirmed.", "បង្កាន់ដៃដែលបានបញ្ចូលនឹងត្រូវពិនិត្យដោយក្រុមការងាររបស់យើង មុនពេលបញ្ជាក់ការបង់ប្រាក់។")}</p>
+
+            <button
+              type="button"
+              onClick={() => setShowQRPopup(false)}
+              disabled={uploading}
+              className="w-full py-3.5 mt-4 border hairline label-mono hover:bg-muted/50 transition-colors text-muted-foreground disabled:opacity-40"
+            >
+              {t("Back to Checkout", "ត្រឡប់ទៅការទូទាត់")}
             </button>
           </div>
         </div>
