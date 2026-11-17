@@ -12,6 +12,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
+import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts, formatVariantLabel } from "@/lib/product-pricing";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -20,7 +21,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem, toggleWishlist, isInWishlist, closeDrawer } = /** @type {any} */ (useCart());
-  const { formatPrice, t = (k, d) => d, currency } = /** @type {any} */ (useLocalization() || {});
+  const { formatPrice, t = (k, d) => d } = /** @type {any} */ (useLocalization() || {});
   const { user } = useAuth(); 
 
   const [selectedVariant, setSelectedVariant] = useState(/** @type {any} */ (null));
@@ -50,7 +51,8 @@ export default function ProductDetail() {
         .eq('id', id)
         .maybeSingle();
         
-      if (error || !p) throw new Error("Product not found");
+      // Archived products are no longer sold: treat them as not found.
+      if (error || !p || p.status === 'archived') throw new Error("Product not found");
 
       const variantIds = p.product_variants?.map((/** @type {any} */ v) => v.id) || [];
       let balancesMap = /** @type {Record<string, any>} */ ({});
@@ -82,8 +84,10 @@ export default function ProductDetail() {
       // Sort variants by ordering if it exists
       p.variants = activeVariants.sort((a, b) => (a.ordering || 0) - (b.ordering || 0));
       
-      const { data: relatedData } = await supabase.from('products').select('*').neq('id', id).neq('status', 'archived').order('created_at', { ascending: false }).limit(20);
-      const related = relatedData ? relatedData.filter((/** @type {any} */ x) => x.category === p.category || x.product_type === p.product_type).slice(0, 4) : [];
+      const { data: relatedData } = await supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT).neq('id', id).neq('status', 'archived').order('created_at', { ascending: false }).limit(20);
+      const relatedRaw = relatedData ? relatedData.filter((/** @type {any} */ x) => x.category === p.category || x.product_type === p.product_type).slice(0, 4) : [];
+      // Same price/stock mapping as Shop and other product cards.
+      const related = await enrichProducts(relatedRaw, user);
 
       return { product: p, b2bPrices, related };
     },
@@ -153,7 +157,7 @@ export default function ProductDetail() {
       "description": product.overview || product.description,
       "sku": selectedVariant.sku || undefined,
       "brand": { "@type": "Brand", "name": "NOIR MTD" },
-      "offers": { "@type": "Offer", "url": canonicalUrl, "priceCurrency": currency || "USD", "price": currentPrice, "availability": stockAvailable > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" }
+      "offers": { "@type": "Offer", "url": canonicalUrl, "priceCurrency": "USD", "price": currentPrice, "availability": stockAvailable > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" }
     } : null
   });
 
@@ -234,7 +238,7 @@ export default function ProductDetail() {
           {product.variants?.length > 1 && (
             <div className="mt-8 border-t hairline pt-6">
               <p className="label-mono text-foreground mb-3 font-bold uppercase tracking-wider">
-                {product.variant_label || t("Shade / Option", "ជម្រើស")}: <span className="text-muted-foreground font-normal">{selectedVariant.size || selectedVariant.scent}</span>
+                {product.variant_label || t("Shade / Option", "ជម្រើស")}: <span className="text-muted-foreground font-normal">{formatVariantLabel(selectedVariant) || selectedVariant.sku}</span>
               </p>
               
               <div className="flex flex-wrap gap-3">
@@ -247,10 +251,14 @@ export default function ProductDetail() {
                     ? v.images[0] 
                     : (product.images?.[0] || product.image);
 
+                  const variantText = formatVariantLabel(v) || v.sku;
+
                   return (
+                    <div key={v.id || idx} className="flex flex-col items-center gap-1.5 w-16">
                     <button
-                      key={v.id || idx}
                       onClick={() => { setSelectedVariant(v); setQty(1); }}
+                      aria-label={variantText}
+                      aria-pressed={isSelected}
                       className={`relative w-16 h-20 rounded-lg overflow-hidden border-2 transition-all p-0.5 bg-background group cursor-pointer ${
                         isSelected 
                           ? "border-foreground ring-2 ring-foreground ring-offset-2 scale-105 shadow-md z-10" 
@@ -276,6 +284,11 @@ export default function ProductDetail() {
                         </div>
                       )}
                     </button>
+                    {/* Visible variant text so options are distinguishable without hover (e.g. on mobile) */}
+                    <span className={`text-[10px] font-mono leading-tight text-center w-full break-words ${isSelected ? "text-foreground" : "text-muted-foreground"}`}>
+                      {variantText}
+                    </span>
+                    </div>
                   );
                 })}
               </div>

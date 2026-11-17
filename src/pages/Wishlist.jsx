@@ -3,11 +3,14 @@ import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/lib/cart-context";
+import { useAuth } from "@/lib/AuthContext";
+import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 import ProductCard from "@/components/store/ProductCard";
 import Reveal from "@/components/store/Reveal";
 
 export default function Wishlist() {
   const { wishlist } = /** @type {any} */ (useCart());
+  const { user } = /** @type {any} */ (useAuth());
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
 
@@ -22,17 +25,19 @@ export default function Wishlist() {
       try {
         const { data, error } = await supabase
           .from('products')
-          .select('*')
+          .select(PRODUCT_WITH_VARIANTS_SELECT)
           .in('id', wishlist);
-          
+
         if (error) throw error;
-        setProducts(data || []);
+        // Archived products are no longer sold; hide them from the wishlist.
+        const visible = (data || []).filter((/** @type {any} */ p) => p.status !== 'archived');
+        setProducts(await enrichProducts(visible, user));
       } catch (e) { 
         console.error("Error fetching wishlist:", e); 
       }
       setLoading(false);
     })();
-  }, [wishlist]);
+  }, [wishlist, user]);
 
   return (
     <div className="bg-background">

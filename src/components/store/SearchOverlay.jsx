@@ -3,6 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Image as BaseImage } from "@/components/ui/image";
+import { useAuth } from "@/lib/AuthContext";
+import { useLocalization } from "@/lib/localization-context";
+import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -12,6 +15,8 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
   const [results, setResults] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { user } = /** @type {any} */ (useAuth());
+  const { formatPrice } = /** @type {any} */ (useLocalization());
 
   useEffect(() => {
     if (!open) { setQ(""); setResults([]); return; }
@@ -26,8 +31,12 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
     const t = setTimeout(async () => {
       try {
         // Fetch products and filter locally exactly as the old code did for speed/fuzzy matching
-        const { data: all } = await supabase.from('products').select('*').limit(200);
-        
+        const { data: all } = await supabase
+          .from('products')
+          .select(PRODUCT_WITH_VARIANTS_SELECT)
+          .neq('status', 'archived')
+          .limit(200);
+
         if (all) {
           const ql = q.toLowerCase();
           const filtered = all.filter((/** @type {any} */ p) =>
@@ -36,7 +45,8 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
             p.barcode?.includes(ql) ||
             p.material?.toLowerCase().includes(ql)
           ).slice(0, 6);
-          setResults(filtered);
+          // Same price/stock mapping as Shop and product cards.
+          setResults(await enrichProducts(filtered, user));
         } else {
           setResults([]);
         }
@@ -44,7 +54,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
       setLoading(false);
     }, 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, user]);
 
   if (!open) return null;
 
@@ -79,7 +89,14 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
                         {p.images?.[0] && <Image src={p.images[0]} alt={p.name} className="w-full h-full group-hover:scale-105 transition-transform duration-700" fittingType="fill" />}
                       </div>
                       <p className="text-xs mt-2 truncate">{p.name}</p>
-                      <p className="font-mono text-xs text-muted-foreground">${p.price?.toFixed(2)}</p>
+                      {p.discount_price != null && p.discount_price < p.price ? (
+                        <p className="font-mono text-xs">
+                          <span className="line-through text-muted-foreground mr-1.5">{formatPrice(p.price)}</span>
+                          {formatPrice(p.discount_price)}
+                        </p>
+                      ) : (
+                        <p className="font-mono text-xs text-muted-foreground">{formatPrice(p.price)}</p>
+                      )}
                     </Link>
                   ))}
                 </div>

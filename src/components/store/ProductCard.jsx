@@ -5,6 +5,7 @@ import { Heart, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useLocalization } from "@/lib/localization-context";
 import { Image } from "@/components/ui/image";
+import { formatVariantLabel } from "@/lib/product-pricing";
 
 export default function ProductCard({ product, index = 0 }) {
   const { addItem, toggleWishlist, isInWishlist } = useCart();
@@ -18,6 +19,15 @@ export default function ProductCard({ product, index = 0 }) {
   const secondary = product.images?.[1] || product.images?.[0];
   const lowStock = product.stock > 0 && product.stock <= 5;
   const soldOut = product.stock <= 0;
+
+  // Variants come from the shared mapper (lib/product-pricing). Without them, no quick-add.
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const singleVariant = variants.length === 1 ? variants[0] : null;
+  const quickAddMode = soldOut
+    ? null
+    : singleVariant
+      ? (singleVariant.available > 0 ? "single" : null)
+      : (variants.length > 1 ? "choose" : null);
 
   return (
     <Link
@@ -58,32 +68,43 @@ export default function ProductCard({ product, index = 0 }) {
           <Heart size={14} strokeWidth={1.5} fill={liked ? "currentColor" : "none"} className={liked ? "text-foreground" : ""} />
         </button>
 
-        {/* Quick-add drawer */}
-        <div
-          className={`absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur transition-transform duration-500 ${hovered && !soldOut ? "translate-y-0" : "translate-y-full"}`}
-          style={{ transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
-        >
-          <div className="p-3">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="label-mono text-muted-foreground">{t("Quick Add", "បន្ថែមរហ័ស")}</span>
-              <Plus size={12} strokeWidth={1.5} />
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(product.sizes || [t("ONE SIZE", "ទំហំតែមួយ")]).slice(0, 5).map((size) => (
+        {/* Quick-add drawer (variant-aware):
+            - exactly one in-stock variant → add that variant directly
+            - several variants → the card links to the product page to choose an option */}
+        {quickAddMode && (
+          <div
+            className={`absolute bottom-0 left-0 right-0 bg-background/95 backdrop-blur transition-transform duration-500 ${hovered ? "translate-y-0" : "translate-y-full"}`}
+            style={{ transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
+          >
+            <div className="p-3">
+              {quickAddMode === "single" ? (
                 <button
-                  key={size}
                   onClick={(e) => {
                     e.preventDefault();
-                    addItem(product, { size, color: (product.colors || [t("Default", "លំនាំដើម")])[0], quantity: 1 });
+                    addItem(product, {
+                      variant_id: singleVariant.id,
+                      sku: singleVariant.sku,
+                      size: singleVariant.size || "Default",
+                      scent: singleVariant.scent || "Default",
+                      price: singleVariant.effective_price,
+                      quantity: 1,
+                      max_stock: singleVariant.available,
+                    });
                   }}
-                  className="px-2.5 py-1.5 border hairline label-mono text-[10px] hover:bg-foreground hover:text-background transition-colors"
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 border hairline label-mono text-[10px] hover:bg-foreground hover:text-background transition-colors"
                 >
-                  {size}
+                  <span className="truncate">{t("Quick Add", "បន្ថែមរហ័ស")}{formatVariantLabel(singleVariant) ? ` — ${formatVariantLabel(singleVariant)}` : ""}</span>
+                  <Plus size={12} strokeWidth={1.5} className="shrink-0" />
                 </button>
-              ))}
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="label-mono text-muted-foreground">{t("Choose Option", "ជ្រើសរើសជម្រើស")}</span>
+                  <Plus size={12} strokeWidth={1.5} />
+                </div>
+              )}
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="pt-3 flex items-start justify-between gap-2">

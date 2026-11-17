@@ -5,6 +5,7 @@ import { X, Plus, Minus, ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useLocalization } from "@/lib/localization-context";
 import { Image } from "@/components/ui/image";
+import { formatVariantLabel } from "@/lib/product-pricing";
 
 export default function CartDrawer() {
   const { items, drawerOpen, closeDrawer, removeItem, updateQty, totals } = useCart();
@@ -54,9 +55,11 @@ export default function CartDrawer() {
                           <X size={14} strokeWidth={1.5} />
                         </button>
                       </div>
-                      <p className="label-mono text-muted-foreground mt-1">
-                        {t(item.color, item.color)} · {t(item.size, item.size)}
-                      </p>
+                      {formatVariantLabel(item) && (
+                        <p className="label-mono text-muted-foreground mt-1">
+                          {formatVariantLabel(item)}
+                        </p>
+                      )}
                       
                       {isMaxStockReached && (
                         <p className="text-[10px] text-amber-600 font-medium mt-1">{t("Maximum stock reached", "ស្តុកអតិបរមាត្រូវបានឈានដល់")}</p>

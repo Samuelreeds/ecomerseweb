@@ -8,6 +8,7 @@ import ProductCard from "@/components/store/ProductCard";
 import Reveal from "@/components/store/Reveal";
 import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
+import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 
 
 const SORTS = [
@@ -71,17 +72,10 @@ export default function Shop() {
           }
         };
 
-        const activeB2B = user?.b2b_companies?.status === 'approved' ? user.b2b_companies : null;
-        let b2bMap = {};
-        if (activeB2B?.price_list_id) {
-          const { data: b2bItems } = await supabase.from('b2b_price_list_items').select('variant_id, b2b_price').eq('price_list_id', activeB2B.price_list_id);
-          b2bItems?.forEach(item => { b2bMap[item.variant_id] = item.b2b_price; });
-        }
-
-        // 1. Fetch products and their core variants (omitting the unsupported nested View)
+        // Fetch products with their variants; price/stock/B2B mapping is shared (lib/product-pricing).
         const { data: prodData, error } = await supabase
           .from("products")
-          .select("*, product_variants(id, price, discount_price, is_active)")
+          .select(PRODUCT_WITH_VARIANTS_SELECT)
           .neq("status", "archived")
           .order("created_at", { ascending: false })
           .limit(200);
@@ -89,40 +83,7 @@ export default function Shop() {
         if (error) console.error("Error fetching products:", error);
 
         if (prodData) {
-          // 2. Extract all variant IDs to fetch their stock balances
-          const variantIds = prodData.flatMap(p => p.product_variants?.map((/** @type {any} */ v) => v.id) || []);
-          
-          let balancesMap = {};
-          if (variantIds.length > 0) {
-            const { data: balances } = await supabase
-              .from('variant_stock_balances')
-              .select('variant_id, available')
-              .in('variant_id', variantIds);
-            
-            balances?.forEach(b => { balancesMap[b.variant_id] = b.available; });
-          }
-
-          // 3. Map everything together
-          const mappedProducts = prodData.map(p => {
-            const activeVariants = p.product_variants?.filter((/** @type {any} */ v) => v.is_active) || [];
-            
-            if (activeVariants.length > 0) {
-              const prices = activeVariants.map((/** @type {any} */ v) => b2bMap[v.id] ?? v.discount_price ?? v.price);
-              const lowestPrice = Math.min(...prices);
-              
-              const isB2BOverride = prices.some((/** @type {any} */ p, /** @type {number} */ i) => b2bMap[activeVariants[i].id] !== undefined);
-              const validDiscounts = activeVariants.map((/** @type {any} */ v) => v.discount_price).filter(Boolean);
-              const lowestDiscount = isB2BOverride ? null : (validDiscounts.length > 0 ? Math.min(...validDiscounts) : null);
-              
-              // Sum the fetched ledger balances for this product's variants
-              const totalStock = activeVariants.reduce((sum, v) => sum + (balancesMap[v.id] || 0), 0);
-              
-              return { ...p, price: lowestPrice, discount_price: lowestDiscount, b2b_applied: isB2BOverride, stock: totalStock };
-            }
-            return { ...p, stock: 0 };
-          });
-          
-          setAll(mappedProducts);
+          setAll(await enrichProducts(prodData, user));
         }
 
         const [catData, colorData, sizeData] = await Promise.all([

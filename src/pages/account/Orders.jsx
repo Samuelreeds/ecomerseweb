@@ -7,6 +7,7 @@ import { Image as BaseImage } from "@/components/ui/image";
 import { useLocalization } from "@/lib/localization-context";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatVariantLabel } from "@/lib/product-pricing";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -38,7 +39,7 @@ const generateInvoicePDF = (/** @type {any} */ order, /** @type {any} */ formatP
   doc.text(`${order.shipping_address?.province || "N/A"}, Cambodia`, 120, 58);
   
   const tableData = order.items.map((/** @type {any} */ item) => [
-    item.name, `${item.color} / ${item.size}`, item.quantity.toString(), formatPrice(item.price), formatPrice(item.price * item.quantity)
+    item.name, formatVariantLabel(item) || '-', item.quantity.toString(), formatPrice(item.price), formatPrice(item.price * item.quantity)
   ]);
 
   autoTable(doc, {
@@ -87,7 +88,7 @@ const generateCreditNotePDF = (/** @type {any} */ order, /** @type {any} */ retu
   doc.text(order.shipping_address?.name || "N/A", 120, 40);
   
   const tableData = [[
-    item.name, `${item.color} / ${item.size}`, returnRecord.quantity.toString(), formatPrice(item.price), formatPrice(refundValue)
+    item.name, formatVariantLabel(item) || '-', returnRecord.quantity.toString(), formatPrice(item.price), formatPrice(refundValue)
   ]];
 
   autoTable(doc, {
@@ -305,7 +306,7 @@ export default function AccountOrders() {
                               </div>
                               <div className="min-w-0 flex-1">
                                 <p className="text-sm truncate font-medium">{it.name}</p>
-                                <p className="label-mono text-muted-foreground text-[9px]">{t(it.size, it.size)} · {t(it.color, it.color)} · ×{it.quantity}</p>
+                                <p className="label-mono text-muted-foreground text-[9px]">{[formatVariantLabel(it), `×${it.quantity}`].filter(Boolean).join(" · ")}</p>
                               </div>
                               <p className="font-mono text-sm font-bold">{formatPrice(it.price * it.quantity)}</p>
                             </div>

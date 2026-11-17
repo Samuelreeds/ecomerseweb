@@ -7,6 +7,8 @@ import { Image as BaseImage } from "@/components/ui/image";
 import Reveal from "@/components/store/Reveal";
 import ProductCard from "@/components/store/ProductCard";
 import { useSEO } from "@/hooks/useSEO";
+import { useAuth } from "@/lib/AuthContext";
+import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -37,6 +39,7 @@ export default function Home() {
     }
   });
 
+  const { user } = /** @type {any} */ (useAuth());
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
   const [settings, setSettings] = useState(/** @type {any} */ (null));
   const [sliders, setSliders] = useState(/** @type {any[]} */ ([]));
@@ -54,14 +57,14 @@ export default function Home() {
     (async () => {
       try {
         const [prodRes, settingsRes, slidersRes, catRes, adRes] = await Promise.all([
-          supabase.from("products").select("*").neq("status", "archived").order("created_at", { ascending: false }).limit(60),
+          supabase.from("products").select(PRODUCT_WITH_VARIANTS_SELECT).neq("status", "archived").order("created_at", { ascending: false }).limit(60),
           supabase.from("store_settings").select("*").eq("id", 1).single(),
           supabase.from("sliders").select("*").eq("status", true).order("ordering", { ascending: true }),
           supabase.from("categories").select("*").eq("status", true).order("ordering", { ascending: true }),
           supabase.from("advertisements").select("*").eq("status", "active").order("ordering", { ascending: true }).limit(1)
         ]);
 
-        if (prodRes.data) setProducts(prodRes.data);
+        if (prodRes.data) setProducts(await enrichProducts(prodRes.data, user));
         if (slidersRes.data) setSliders(slidersRes.data);
         if (catRes.data) setDbCategories(catRes.data);
         if (adRes.data && adRes.data.length > 0) setActiveAd(adRes.data[0]);

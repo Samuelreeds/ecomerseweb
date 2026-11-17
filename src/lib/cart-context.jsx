@@ -43,9 +43,13 @@ export function CartProvider({ children }) {
   const openDrawer = useCallback(() => setDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
-  const addItem = useCallback((/** @type {any} */ product, /** @type {any} */ { variant_id, size, color, price, quantity = 1, max_stock = product.inventory ?? product.stock ?? Infinity }) => {
+  const addItem = useCallback((/** @type {any} */ product, /** @type {any} */ { variant_id, size, color, scent, price, quantity = 1, max_stock = product.inventory ?? product.stock ?? Infinity }) => {
     setItems((/** @type {any[]} */ prev) => {
-      const key = `${product.id}|${size}|${color}`;
+      // One cart line per variant. Without a variant id, fall back to the selected options
+      // (scent included, so two scents of the same size no longer merge into one line).
+      const key = variant_id
+        ? `${product.id}|${variant_id}`
+        : `${product.id}|${size}|${color ?? scent}`;
       const existing = prev.find((i) => i.key === key);
       
       if (existing) {
@@ -63,6 +67,7 @@ export function CartProvider({ children }) {
         image: product.images?.[0],
         size,
         color,
+        scent,
         quantity: Math.min(quantity, max_stock),
         max_stock,
       }];
