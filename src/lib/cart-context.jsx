@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext"; // NEW: Need auth to get b2b_company status
+import { toast } from "@/components/ui/use-toast";
 
 const CartContext = createContext(/** @type {any} */ (null));
 
@@ -34,9 +35,10 @@ export function CartProvider({ children }) {
         setCartExpiresAt(null);
         localStorage.removeItem("atelier_cart");
         localStorage.removeItem("atelier_cart_expires_at");
-        alert(localStorage.getItem("noir_lang") === "KH"
+        // Non-blocking notice (was a blocking alert())
+        toast({ title: localStorage.getItem("noir_lang") === "KH"
           ? "ការកក់ទុកកាបូបរបស់អ្នកបានផុតកំណត់។ ទំនិញត្រូវបានដកចេញ។"
-          : "Your cart reservation has expired. The items have been released.");
+          : "Your cart reservation has expired. The items have been released." });
       }
     }, 1000);
     return () => clearInterval(interval);

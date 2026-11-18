@@ -9,6 +9,7 @@ import Reveal from "@/components/store/Reveal";
 import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
+import { useCategories } from "@/hooks/useCategories";
 
 
 const SORTS = [
@@ -82,7 +83,8 @@ export default function Shop() {
   };
   const sort = params.get("sort") || "newest";
 
-  const [categories, setCategories] = useState(/** @type {any[]} */ ([]));
+  // Shared cached query (same as Navbar/Home): active categories in admin order.
+  const { categories } = useCategories();
   const [colors, setColors] = useState(/** @type {any[]} */ ([]));
   const [sizes, setSizes] = useState(/** @type {any[]} */ ([]));
 
@@ -112,13 +114,11 @@ export default function Shop() {
           setAll(await enrichProducts(prodData, user));
         }
 
-        const [catData, colorData, sizeData] = await Promise.all([
-          fetchSafe("categories"),
+        const [colorData, sizeData] = await Promise.all([
           fetchSafe("colors"),
           fetchSafe("sizes")
         ]);
 
-        setCategories(catData);
         setColors(colorData);
         setSizes(sizeData);
       } catch (e) {

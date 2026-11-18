@@ -15,6 +15,7 @@ initGlobalErrorMonitor();
 
 // --- EAGER IMPORTS (Core Providers & Layouts only) ---
 import StoreLayout from '@/components/store/StoreLayout';
+import Spinner from '@/components/store/Spinner';
 import AccountLayout from '@/components/account/AccountLayout';
 
 // --- LAZY IMPORTS (Route Code Splitting) ---
@@ -38,7 +39,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 // Global loading skeleton for Suspense transitions
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
+    <Spinner />
   </div>
 );
 

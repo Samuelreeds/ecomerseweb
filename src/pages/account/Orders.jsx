@@ -8,6 +8,8 @@ import { useLocalization } from "@/lib/localization-context";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { formatVariantLabel } from "@/lib/product-pricing";
+import Spinner from "@/components/store/Spinner";
+import { toast } from "@/components/ui/use-toast";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -169,10 +171,10 @@ export default function AccountOrders() {
       if (updateError) throw updateError;
 
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, transaction_receipt_url: publicData.publicUrl, payment_status: 'Pending Verification' } : o));
-      alert(t("Receipt uploaded successfully. We will verify your payment shortly.", "វិក័យប័ត្រត្រូវបានបញ្ចូលដោយជោគជ័យ។"));
+      toast({ title: t("Receipt uploaded successfully. We will verify your payment shortly.", "វិក័យប័ត្រត្រូវបានបញ្ចូលដោយជោគជ័យ។") });
     } catch (err) {
       console.error(err);
-      alert(t("Upload failed.", "ការបញ្ចូលបរាជ័យ។"));
+      toast({ variant: "destructive", title: t("Upload failed.", "ការបញ្ចូលបរាជ័យ។") });
     } finally {
       setUploadingReceipt(null);
     }
@@ -189,13 +191,13 @@ export default function AccountOrders() {
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, fulfilment_status: 'Cancelled', commercial_status: 'Cancelled' } : o));
     } catch (err) {
       console.error(err);
-      alert(t("Failed to cancel order. Please try again or contact support.", "ការលុបចោលបរាជ័យ។"));
+      toast({ variant: "destructive", title: t("Failed to cancel order. Please try again or contact support.", "ការលុបចោលបរាជ័យ។") });
     } finally {
       setCancellingOrder(null);
     }
   };
 
-  if (loading) return <div className="py-16 flex justify-center"><div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" /></div>;
+  if (loading) return <div className="py-16 flex justify-center"><Spinner /></div>;
 
   return (
     <div className="space-y-6">

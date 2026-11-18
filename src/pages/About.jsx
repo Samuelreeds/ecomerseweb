@@ -7,24 +7,12 @@ import Reveal from "@/components/store/Reveal";
 import { supabase } from "@/lib/supabase";
 import { useQuery } from '@tanstack/react-query';
 import { useLocalization } from "@/lib/localization-context";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
 
 export default function About() {
   const { t } = /** @type {any} */ (useLocalization());
   // Fetch dynamic content from store_settings
-  const { data: settings, isLoading } = useQuery({
-    queryKey: ['store-settings-about'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select('about_heading, about_text, about_image, about_principles_heading, about_p1_title, about_p1_desc, about_p2_title, about_p2_desc, about_p3_title, about_p3_desc, about_cta_heading, about_cta_button_text, about_cta_button_link')
-        .eq('id', 1)
-        .single();
-      
-      if (error && error.code !== 'PGRST116') throw error;
-      return /** @type {any} */ (data || {});
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { settings, isLoading } = useStoreSettings();
 
   // Fetch active events (Now serving as Past Archives)
   const { data: events = [] } = useQuery({

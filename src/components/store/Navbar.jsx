@@ -5,8 +5,7 @@ import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, Globe, Coins } 
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/AuthContext";
 import { useLocalization } from "@/lib/localization-context";
-import { supabase } from "@/lib/supabase";
-import { useQuery } from '@tanstack/react-query';
+import { useCategories } from "@/hooks/useCategories";
 
 // --- PHASE 4.5 NOTIFICATION IMPORT ---
 import NotificationBell from "@/components/store/NotificationBell";
@@ -40,19 +39,7 @@ export default function Navbar({ onOpenSearch }) {
   }, [catOpen]);
   useEffect(() => { setCatOpen(false); }, [location.pathname, location.search]);
 
-  const { data: categories = [] } = useQuery({
-    queryKey: ['navbar-categories'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .eq('status', true)
-        .order('ordering', { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { categories } = useCategories();
 
   return (
     <>

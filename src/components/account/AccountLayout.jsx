@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
+import Spinner from "@/components/store/Spinner";
 import { User, ShoppingBag, MapPin, LogOut, Home } from "lucide-react";
 
 const NAV = [
@@ -24,7 +25,7 @@ export default function AccountLayout() {
   if (isLoadingAuth || !user) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
+        <Spinner />
       </div>
     );
   }

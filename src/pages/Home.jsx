@@ -10,6 +10,9 @@ import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { useLocalization } from "@/lib/localization-context";
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useCategories } from "@/hooks/useCategories";
+import Spinner from "@/components/store/Spinner";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -45,9 +48,9 @@ export default function Home() {
   const { user } = /** @type {any} */ (useAuth());
   const { t } = /** @type {any} */ (useLocalization());
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
-  const [settings, setSettings] = useState(/** @type {any} */ (null));
+  const { settings } = useStoreSettings();
   const [sliders, setSliders] = useState(/** @type {any[]} */ ([]));
-  const [dbCategories, setDbCategories] = useState(/** @type {any[]} */ ([]));
+  const { categories: dbCategories } = useCategories();
   const [loading, setLoading] = useState(true);
   const rackRef = useRef(/** @type {any} */ (null));
   
@@ -62,31 +65,29 @@ export default function Home() {
   useEffect(() => {
     (async () => {
       try {
-        const [prodRes, settingsRes, slidersRes, catRes, adRes] = await Promise.all([
+        // store_settings and categories come from shared cached hooks (useStoreSettings / useCategories).
+        const [prodRes, slidersRes, adRes] = await Promise.all([
           supabase.from("products").select(PRODUCT_WITH_VARIANTS_SELECT).neq("status", "archived").order("created_at", { ascending: false }).limit(60),
-          supabase.from("store_settings").select("*").eq("id", 1).single(),
           supabase.from("sliders").select("*").eq("status", true).order("ordering", { ascending: true }),
-          supabase.from("categories").select("*").eq("status", true).order("ordering", { ascending: true }),
           supabase.from("advertisements").select("*").eq("status", "active").order("ordering", { ascending: true }).limit(1)
         ]);
 
         if (prodRes.data) setProducts(await enrichProducts(prodRes.data, user));
         if (slidersRes.data) setSliders(slidersRes.data);
-        if (catRes.data) setDbCategories(catRes.data);
         if (adRes.data && adRes.data.length > 0) setActiveAd(adRes.data[0]);
-        
-        if (settingsRes.data) {
-          setSettings(settingsRes.data);
-          if (settingsRes.data.ad_modal_enabled && adRes.data && adRes.data.length > 0 && !sessionStorage.getItem('noir_ad_seen')) {
-            setTimeout(() => setShowAdModal(true), 2000);
-          }
-        }
       } catch (e) {
         console.error("Error loading home data:", e);
       }
       setLoading(false);
     })();
   }, []);
+
+  // Ad popup: once per session, 2s after load, when enabled in settings (same rule as before).
+  useEffect(() => {
+    if (!settings?.ad_modal_enabled || !activeAd || sessionStorage.getItem('noir_ad_seen')) return;
+    const timer = setTimeout(() => setShowAdModal(true), 2000);
+    return () => clearTimeout(timer);
+  }, [settings?.ad_modal_enabled, activeAd]);
 
   const closeAdModal = () => {
     setShowAdModal(false);
@@ -213,7 +214,7 @@ export default function Home() {
 
       {loading && (
         <div className="py-32 flex items-center justify-center">
-          <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
+          <Spinner />
         </div>
       )}
 

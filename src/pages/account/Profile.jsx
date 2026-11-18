@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { Check, Briefcase } from "lucide-react";
+import { toast } from "@/components/ui/use-toast";
 
 export default function AccountProfile() {
   const { user, reloadUser } = /** @type {any} */ (useOutletContext());
@@ -42,10 +43,10 @@ export default function AccountProfile() {
       const { error: pErr } = await supabase.from('profiles').update({ b2b_company_id: comp.id, b2b_role: 'owner' }).eq('id', user.id);
       if (pErr) throw pErr;
       
-      alert("B2B Application submitted successfully. An administrator will review your account.");
+      toast({ title: "B2B Application submitted successfully. An administrator will review your account." });
       await reloadUser();
     } catch (e) {
-      alert("Application failed.");
+      toast({ variant: "destructive", title: "Application failed." });
     }
     setApplying(false);
   };

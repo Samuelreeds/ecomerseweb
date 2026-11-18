@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, X, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -18,8 +18,13 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
   const { user } = /** @type {any} */ (useAuth());
   const { formatPrice, t } = /** @type {any} */ (useLocalization());
 
+  // Catalog is fetched once per overlay opening and reused for every keystroke
+  // (previously re-downloaded up to 200 products on each search). Stock/prices are still
+  // looked up fresh for the shown results.
+  const catalogRef = useRef(/** @type {any[] | null} */ (null));
+
   useEffect(() => {
-    if (!open) { setQ(""); setResults([]); return; }
+    if (!open) { setQ(""); setResults([]); catalogRef.current = null; return; }
     const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -30,12 +35,17 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
     setLoading(true);
     const timer = setTimeout(async () => {
       try {
-        // Fetch products and filter locally exactly as the old code did for speed/fuzzy matching
-        const { data: all } = await supabase
-          .from('products')
-          .select(PRODUCT_WITH_VARIANTS_SELECT)
-          .neq('status', 'archived')
-          .limit(200);
+        // Fetch the catalog once per opening, then filter locally (same matching as before).
+        let all = catalogRef.current;
+        if (!all) {
+          const { data } = await supabase
+            .from('products')
+            .select(PRODUCT_WITH_VARIANTS_SELECT)
+            .neq('status', 'archived')
+            .limit(200);
+          all = data || null;
+          catalogRef.current = all;
+        }
 
         if (all) {
           const ql = q.toLowerCase();

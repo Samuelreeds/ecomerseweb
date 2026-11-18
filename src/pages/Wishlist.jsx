@@ -8,6 +8,7 @@ import { useLocalization } from "@/lib/localization-context";
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 import ProductCard from "@/components/store/ProductCard";
 import Reveal from "@/components/store/Reveal";
+import Spinner from "@/components/store/Spinner";
 
 export default function Wishlist() {
   const { wishlist } = /** @type {any} */ (useCart());
@@ -53,7 +54,7 @@ export default function Wishlist() {
 
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-12">
         {loading ? (
-          <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin mx-auto" />
+          <Spinner className="mx-auto" />
         ) : products.length === 0 ? (
           <div className="py-24 text-center flex flex-col items-center gap-4">
             <Heart size={32} strokeWidth={1} className="text-muted-foreground" />

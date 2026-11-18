@@ -3,8 +3,9 @@ import React, { useState } from "react";
 import { Mail, Phone, MapPin, ArrowRight, Loader2 } from "lucide-react";
 import Reveal from "@/components/store/Reveal";
 import { supabase } from "@/lib/supabase";
-import { useQuery } from '@tanstack/react-query';
 import { useLocalization } from "@/lib/localization-context";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { toast } from "@/components/ui/use-toast";
 
 export default function Contact() {
   const { t } = /** @type {any} */ (useLocalization());
@@ -14,20 +15,7 @@ export default function Contact() {
   const set = (/** @type {string} */ k, /** @type {string} */ v) => setForm((f) => ({ ...f, [k]: v }));
 
   // Fetch dynamic content from store_settings including contact_address
-  const { data: settings } = useQuery({
-    queryKey: ['store-settings-contact'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select('contact_email, contact_phone, contact_address')
-        .eq('id', 1)
-        .single();
-      
-      if (error && error.code !== 'PGRST116') throw error;
-      return /** @type {any} */ (data || {});
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { settings } = useStoreSettings();
 
   // Contact details come from store_settings only; empty rows are hidden (no placeholder details).
   const displayEmail = settings?.contact_email || "";
@@ -54,7 +42,7 @@ export default function Contact() {
       setTimeout(() => setSent(false), 4000);
     } catch (err) {
       console.error("Failed to send message:", err);
-      alert(t("Failed to send message. Please try again.", "មិនអាចផ្ញើសារបានទេ។ សូមព្យាយាមម្តងទៀត។"));
+      toast({ variant: "destructive", title: t("Failed to send message. Please try again.", "មិនអាចផ្ញើសារបានទេ។ សូមព្យាយាមម្តងទៀត។") });
     } finally {
       setLoading(false);
     }

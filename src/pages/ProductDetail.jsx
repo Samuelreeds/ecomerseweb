@@ -13,6 +13,8 @@ import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts, formatVariantLabel } from "@/lib/product-pricing";
+import { useStoreSettings } from "@/hooks/useStoreSettings";
+import Spinner from "@/components/store/Spinner";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -30,14 +32,7 @@ export default function ProductDetail() {
   const [descOpen, setDescOpen] = useState(true);
 
   // Fetch Global Settings for Trust Badges
-  const { data: storeSettings } = useQuery({
-    queryKey: ['store-settings-product'],
-    queryFn: async () => {
-      const { data } = await supabase.from('store_settings').select('product_trust_1, product_trust_2, product_trust_3').eq('id', 1).single();
-      return data || {};
-    },
-    staleTime: 10 * 60 * 1000, 
-  });
+  const { settings: storeSettings } = useStoreSettings();
 
   // Cached Product Fetching
   const { data: productData, isLoading: loading } = useQuery({
@@ -176,7 +171,7 @@ export default function ProductDetail() {
   });
 
   if (loading) {
-    return <div className="min-h-[60vh] flex items-center justify-center bg-background"><div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" /></div>;
+    return <div className="min-h-[60vh] flex items-center justify-center bg-background"><Spinner /></div>;
   }
   if (!product || !selectedVariant) {
     return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ")}</Link></div>;

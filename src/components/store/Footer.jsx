@@ -1,25 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Instagram, Facebook, Send, ArrowRight } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
-import { useQuery } from '@tanstack/react-query';
 import { useLocalization } from '@/lib/localization-context';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 
 export default function Footer() {
   const { t } = /** @type {any} */ (useLocalization());
-  const { data: settings } = useQuery({
-    queryKey: ['store-settings-footer'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('store_settings')
-        .select('contact_email, contact_phone, social_instagram')
-        .eq('id', 1)
-        .single();
-      if (error && error.code !== 'PGRST116') throw error;
-      return data || {};
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { settings } = useStoreSettings();
 
   const phone = settings?.contact_phone || '096 665 6698';
   const email = settings?.contact_email || 'noirmtd@gmail.com';
