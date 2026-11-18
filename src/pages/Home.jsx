@@ -14,16 +14,18 @@ import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pric
 /** @type {any} */
 const Image = BaseImage;
 
-const FALLBACK_CATEGORIES = [
-  { title: "Face", image: "https://images.unsplash.com/photo-1599305090598-fe179d501227?q=80&w=800&auto=format&fit=crop" },
-  { title: "Lips", image: "https://images.unsplash.com/photo-1586495777744-4413f21062fa?q=80&w=800&auto=format&fit=crop" },
-  { title: "Eyes", image: "https://images.unsplash.com/photo-1512496015851-a1dc8a47781b?q=80&w=800&auto=format&fit=crop" },
-  { title: "Skincare", image: "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?q=80&w=800&auto=format&fit=crop" },
-];
-
 const FALLBACK_SLIDER_IMAGES = [
   { image_url: "https://images.unsplash.com/photo-1596462502278-27bf85033e5a?q=80&w=2071&auto=format&fit=crop" }
 ];
+
+// Ad links: external URLs open in a new tab; internal paths use the router.
+const AdLink = (/** @type {any} */ { to, onClick, className, children }) => {
+  const href = to || "/shop";
+  if (/^https?:\/\//i.test(href)) {
+    return <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={className}>{children}</a>;
+  }
+  return <Link to={href} onClick={onClick} className={className}>{children}</Link>;
+};
 
 export default function Home() {
   // --- SEO & STRUCTURED DATA ---
@@ -50,6 +52,8 @@ export default function Home() {
   const rackRef = useRef(/** @type {any} */ (null));
   
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const touchStartX = useRef(/** @type {number|null} */ (null));
   
   // AD MODAL STATES
   const [activeAd, setActiveAd] = useState(/** @type {any} */ (null));
@@ -104,7 +108,8 @@ export default function Home() {
   const promoBtnLink = settings?.promo_button_link || "/shop";
 
   const activeSliders = sliders.length > 0 ? sliders : FALLBACK_SLIDER_IMAGES;
-  const activeCategories = dbCategories.length > 0 ? dbCategories : FALLBACK_CATEGORIES;
+  // Only real categories from the database (no stock-photo placeholders linking to categories that may not exist).
+  const activeCategories = dbCategories;
   
   const currentSliderData = activeSliders[currentSlide] || {};
   const heroBtnText = currentSliderData.cta_text_en || settings?.hero_button_text || "SHOP NOW";
@@ -112,10 +117,22 @@ export default function Home() {
   const ctaEnabled = currentSliderData.cta_enabled !== false;
 
   useEffect(() => {
-    if (activeSliders.length <= 1) return;
+    if (activeSliders.length <= 1 || sliderPaused) return;
     const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % activeSliders.length), 5000);
     return () => clearInterval(timer);
-  }, [activeSliders.length]);
+  }, [activeSliders.length, sliderPaused]);
+
+  // Touch swipe for the hero slider
+  const onSlideTouchStart = (/** @type {React.TouchEvent} */ e) => { touchStartX.current = e.touches[0].clientX; setSliderPaused(true); };
+  const onSlideTouchEnd = (/** @type {React.TouchEvent} */ e) => {
+    const start = touchStartX.current;
+    touchStartX.current = null;
+    setSliderPaused(false);
+    if (start == null || activeSliders.length <= 1) return;
+    const dx = e.changedTouches[0].clientX - start;
+    if (Math.abs(dx) < 40) return;
+    setCurrentSlide((prev) => (prev + (dx < 0 ? 1 : -1) + activeSliders.length) % activeSliders.length);
+  };
 
   const scrollRack = (/** @type {number} */ dir) => {
     const el = rackRef.current;
@@ -126,7 +143,15 @@ export default function Home() {
   return (
     <div className="bg-background">
       <section className="flex flex-col border-b hairline">
-        <div className="relative w-full aspect-[4/1] overflow-hidden bg-slate-100">
+        <div
+          className="relative w-full aspect-[2/1] md:aspect-[4/1] overflow-hidden bg-slate-100"
+          onMouseEnter={() => setSliderPaused(true)}
+          onMouseLeave={() => setSliderPaused(false)}
+          onFocus={() => setSliderPaused(true)}
+          onBlur={() => setSliderPaused(false)}
+          onTouchStart={onSlideTouchStart}
+          onTouchEnd={onSlideTouchEnd}
+        >
           <div 
             className="flex h-full w-full transition-transform duration-700 ease-in-out"
             style={{ transform: `translateX(-${currentSlide * 100}%)` }}
@@ -186,6 +211,12 @@ export default function Home() {
         </div>
       </div>
 
+      {loading && (
+        <div className="py-32 flex items-center justify-center">
+          <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+
       {featured.length > 0 && (
         <section className="py-16 md:py-24">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
@@ -210,6 +241,7 @@ export default function Home() {
         </section>
       )}
 
+      {activeCategories.length > 0 && (
       <section className="border-y hairline py-16 md:py-24">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8">
           <Reveal className="mb-10">
@@ -235,6 +267,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {newArrivals.length > 0 && (
         <section className="py-16 md:py-24">
@@ -244,7 +277,7 @@ export default function Home() {
                 <p className="label-mono text-muted-foreground mb-3">— {t("Just Arrived", "ទើបមកដល់")}</p>
                 <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("New Formulas.", "ផលិតផលថ្មី។")}</h2>
               </div>
-              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">{t("View All", "មើលទាំងអស់")}</Link>
+              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-5 gap-y-10">
               {newArrivals.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -281,7 +314,7 @@ export default function Home() {
                 <p className="label-mono text-muted-foreground mb-3">— {t("Most Coveted", "ពេញនិយមបំផុត")}</p>
                 <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Cult Favorites.", "លក់ដាច់បំផុត។")}</h2>
               </div>
-              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity hidden md:inline-block">{t("View All", "មើលទាំងអស់")}</Link>
+              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-10">
               {bestSellers.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -292,12 +325,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-      )}
-
-      {loading && (
-        <div className="py-32 flex items-center justify-center">
-          <div className="w-6 h-6 border border-foreground border-t-transparent rounded-full animate-spin" />
-        </div>
       )}
 
       {showAdModal && activeAd && (
@@ -315,18 +342,18 @@ export default function Home() {
               <X size={18} strokeWidth={2} />
             </button>
             {activeAd.image && (
-              <Link to={activeAd.redirect_to || '/shop'} onClick={closeAdModal} className="block w-full relative aspect-[4/3] bg-muted">
+              <AdLink to={activeAd.redirect_to} onClick={closeAdModal} className="block w-full relative aspect-[4/3] bg-muted">
                 <Image src={activeAd.image} alt={activeAd.title || "Advertisement"} className="w-full h-full object-cover" fittingType="cover" />
-              </Link>
+              </AdLink>
             )}
             {(activeAd.title || activeAd.subtitle || activeAd.redirect_label) && (
               <div className="p-8 text-center flex flex-col items-center justify-center bg-white">
                 {activeAd.title && <h2 className="font-display text-2xl md:text-3xl tracking-[-0.03em] uppercase mb-2">{activeAd.title}</h2>}
                 {activeAd.subtitle && <p className="text-muted-foreground text-sm mb-6">{activeAd.subtitle}</p>}
                 {activeAd.redirect_label && (
-                  <Link to={activeAd.redirect_to || '/shop'} onClick={closeAdModal} className="inline-block bg-black text-white px-8 py-3 label-mono text-xs uppercase tracking-widest transition-transform hover:scale-105">
+                  <AdLink to={activeAd.redirect_to} onClick={closeAdModal} className="inline-block bg-black text-white px-8 py-3 label-mono text-xs uppercase tracking-widest transition-transform hover:scale-105">
                     {activeAd.redirect_label}
-                  </Link>
+                  </AdLink>
                 )}
               </div>
             )}

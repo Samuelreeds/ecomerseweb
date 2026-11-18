@@ -31,7 +31,7 @@ export default function CartDrawer() {
         {items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-6">
             <p className="font-display text-2xl tracking-[-0.04em]">{t("Your bag is empty.", "កាបូបរបស់អ្នកទទេរ។")}</p>
-            <p className="text-muted-foreground text-sm">{t("No objects selected. Begin your collection.", "មិនមានទំនិញត្រូវបានជ្រើសរើសទេ។ ចាប់ផ្តើមការទិញរបស់អ្នក។")}</p>
+            <p className="text-muted-foreground text-sm">{t("Add products to start your order.", "បន្ថែមផលិតផល ដើម្បីចាប់ផ្តើមការបញ្ជាទិញរបស់អ្នក។")}</p>
             <Link to="/shop" onClick={closeDrawer} className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity">
               {t("Explore the Collection", "ស្វែងរកផលិតផល")}
             </Link>
@@ -67,13 +67,13 @@ export default function CartDrawer() {
 
                       <div className="mt-auto flex items-center justify-between pt-3">
                         <div className="flex items-center border hairline">
-                          <button onClick={() => updateQty(item.key, item.quantity - 1)} className="px-2 py-1 hover:bg-muted" aria-label="Decrease"><Minus size={12} /></button>
+                          <button onClick={() => updateQty(item.key, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-muted" aria-label={t("Decrease", "បន្ថយ")}><Minus size={12} /></button>
                           <span className="px-3 font-mono text-xs">{item.quantity}</span>
-                          <button 
-                            onClick={() => updateQty(item.key, item.quantity + 1)} 
+                          <button
+                            onClick={() => updateQty(item.key, item.quantity + 1)}
                             disabled={isMaxStockReached}
-                            className="px-2 py-1 hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed" 
-                            aria-label="Increase"
+                            className="w-10 h-10 flex items-center justify-center hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+                            aria-label={t("Increase", "បង្កើន")}
                           >
                             <Plus size={12} />
                           </button>

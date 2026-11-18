@@ -67,6 +67,8 @@ export default function App() {
                       <Route path="/wishlist" element={<Wishlist />} />
                       <Route path="/about" element={<About />} />
                       <Route path="/contact" element={<Contact />} />
+                      {/* Legal pages share the store header/footer */}
+                      <Route path="/legal" element={<Legal />} />
                     </Route>
 
                     {/* Secure Customer Account Area */}
@@ -75,8 +77,6 @@ export default function App() {
                       <Route path="orders" element={<AccountOrders />} />
                       <Route path="addresses" element={<AccountAddresses />} />
                     </Route>
-
-                    <Route path="/legal" element={<Legal />} />
 
                     {/* 404 Fallback */}
                     <Route path="*" element={<PageNotFound />} />

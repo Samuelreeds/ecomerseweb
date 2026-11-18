@@ -1,6 +1,6 @@
 // @ts-nocheck
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, Globe, Coins } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useAuth } from "@/lib/AuthContext";
@@ -14,7 +14,7 @@ import NotificationBell from "@/components/store/NotificationBell";
 const NAV = [
   { label: "Home", labelKh: "ទំព័រដើម", path: "/" },
   { label: "Shop", labelKh: "ទិញទំនិញ", path: "/shop" },
-  { label: "Categories", labelKh: "ប្រភេទ", path: "/shop?view=categories" },
+  { label: "Categories", labelKh: "ប្រភេទ", path: "/shop" },
   { label: "About", labelKh: "អំពីយើង", path: "/about" },
   { label: "Contact", labelKh: "ទំនាក់ទំនង", path: "/contact" },
 ];
@@ -25,8 +25,20 @@ export default function Navbar({ onOpenSearch }) {
   const { language, setLanguage, currency, setCurrency, t } = useLocalization();
   
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileCatOpen, setMobileCatOpen] = useState(false); 
+  const [mobileCatOpen, setMobileCatOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
+  const catMenuRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Desktop categories menu: close on outside click and on navigation.
+  useEffect(() => {
+    if (!catOpen) return;
+    const onDown = (e) => { if (catMenuRef.current && !catMenuRef.current.contains(e.target)) setCatOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [catOpen]);
+  useEffect(() => { setCatOpen(false); }, [location.pathname, location.search]);
 
   const { data: categories = [] } = useQuery({
     queryKey: ['navbar-categories'],
@@ -62,22 +74,39 @@ export default function Navbar({ onOpenSearch }) {
                 
                 if (n.label === "Categories") {
                   return (
-                    <div key={n.label} className="relative group h-full flex items-center">
-                      <Link
-                        to={n.path}
+                    <div
+                      key={n.label}
+                      ref={catMenuRef}
+                      className="relative group h-full flex items-center"
+                      onKeyDown={(e) => { if (e.key === "Escape") setCatOpen(false); }}
+                    >
+                      {/* Button (not a link): opens on click, tap or keyboard; hover still works on desktop */}
+                      <button
+                        type="button"
+                        onClick={() => setCatOpen((o) => !o)}
+                        aria-expanded={catOpen}
+                        aria-haspopup="true"
                         className="label-mono text-foreground/80 group-hover:text-foreground transition-colors flex items-center gap-1.5"
                       >
                         {displayName}
-                        <ChevronDown size={14} className="opacity-60 group-hover:rotate-180 transition-transform duration-300" />
-                      </Link>
-                      
+                        <ChevronDown size={14} className={`opacity-60 transition-transform duration-300 ${catOpen ? "rotate-180" : "group-hover:rotate-180"}`} />
+                      </button>
+
                       {/* Dropdown Menu */}
-                      <div className="absolute top-[100%] left-0 w-56 pt-0 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                      <div className={`absolute top-[100%] left-0 w-56 pt-0 transition-all duration-200 z-50 ${catOpen ? "opacity-100 visible" : "opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible"}`}>
                         <div className="bg-background border hairline shadow-xl flex flex-col">
+                          <Link
+                            to="/shop"
+                            onClick={() => setCatOpen(false)}
+                            className="px-5 py-3.5 label-mono text-[11px] text-foreground hover:bg-muted transition-colors border-b hairline uppercase tracking-widest"
+                          >
+                            {t("All Products", "ផលិតផលទាំងអស់")}
+                          </Link>
                           {categories.length > 0 ? (
                             categories.map((cat) => (
                               <Link
                                 key={cat.id}
+                                onClick={() => setCatOpen(false)}
                                 to={`/shop?category=${encodeURIComponent(cat.title || cat.name)}`}
                                 className="px-5 py-3.5 label-mono text-[11px] text-foreground/70 hover:text-foreground hover:bg-muted transition-colors border-b hairline last:border-b-0 uppercase tracking-widest"
                               >
@@ -200,14 +229,8 @@ export default function Navbar({ onOpenSearch }) {
                   return (
                     <div key={n.label} className="flex flex-col w-full">
                       <button
-                        onClick={() => {
-                          if (!mobileCatOpen) {
-                            setMobileCatOpen(true);
-                          } else {
-                            setMobileOpen(false);
-                            navigate(n.path);
-                          }
-                        }}
+                        onClick={() => setMobileCatOpen((o) => !o)}
+                        aria-expanded={mobileCatOpen}
                         className={`text-left font-display text-3xl py-2 transition-all duration-500 flex items-center justify-between w-full ${language === 'KH' ? 'tracking-normal' : 'tracking-[-0.04em] hover:translate-x-2'}`}
                         style={{ transitionDelay: `${i * 40}ms` }}
                       >
@@ -215,8 +238,14 @@ export default function Navbar({ onOpenSearch }) {
                         <ChevronDown size={24} strokeWidth={1.5} className={`transition-transform duration-300 opacity-60 ${mobileCatOpen ? 'rotate-180' : ''}`} />
                       </button>
                       
-                      {mobileCatOpen && categories.length > 0 && (
+                      {mobileCatOpen && (
                         <div className="flex flex-col gap-2 pl-4 py-3 border-l-2 border-muted ml-2 mt-1 animate-in slide-in-from-top-2 duration-300">
+                          <button
+                            onClick={() => { setMobileOpen(false); navigate("/shop"); }}
+                            className={`text-left font-display text-xl py-1 text-foreground transition-colors w-full ${language === 'KH' ? 'tracking-normal' : 'tracking-[-0.02em]'}`}
+                          >
+                            {t("All Products", "ផលិតផលទាំងអស់")}
+                          </button>
                           {categories.map((cat) => (
                             <button
                               key={cat.id}

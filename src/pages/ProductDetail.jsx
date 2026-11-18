@@ -27,7 +27,7 @@ export default function ProductDetail() {
   const [selectedVariant, setSelectedVariant] = useState(/** @type {any} */ (null));
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
-  const [descOpen, setDescOpen] = useState(false);
+  const [descOpen, setDescOpen] = useState(true);
 
   // Fetch Global Settings for Trust Badges
   const { data: storeSettings } = useQuery({
@@ -84,8 +84,22 @@ export default function ProductDetail() {
       // Sort variants by ordering if it exists
       p.variants = activeVariants.sort((a, b) => (a.ordering || 0) - (b.ordering || 0));
       
-      const { data: relatedData } = await supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT).neq('id', id).neq('status', 'archived').order('created_at', { ascending: false }).limit(20);
-      const relatedRaw = relatedData ? relatedData.filter((/** @type {any} */ x) => x.category === p.category || x.product_type === p.product_type).slice(0, 4) : [];
+      // Related products: query the same category first, then the same product type, instead of
+      // filtering only the 20 newest products (which often left this section empty).
+      const relatedQuery = (/** @type {string} */ column, /** @type {any} */ value) => supabase
+        .from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
+        .eq(column, value).neq('id', id).neq('status', 'archived')
+        .order('created_at', { ascending: false }).limit(4);
+      let relatedRaw = [];
+      if (p.category) {
+        const { data } = await relatedQuery('category', p.category);
+        relatedRaw = data || [];
+      }
+      if (relatedRaw.length < 4 && p.product_type) {
+        const { data } = await relatedQuery('product_type', p.product_type);
+        const seen = new Set(relatedRaw.map((/** @type {any} */ x) => x.id));
+        relatedRaw = [...relatedRaw, ...(data || []).filter((/** @type {any} */ x) => !seen.has(x.id))].slice(0, 4);
+      }
       // Same price/stock mapping as Shop and other product cards.
       const related = await enrichProducts(relatedRaw, user);
 
@@ -319,11 +333,11 @@ export default function ProductDetail() {
           </div>
 
           <div className="mt-8 border-t hairline pt-6">
-            <button onClick={() => setDescOpen((o) => !o)} className="flex items-center justify-between w-full label-mono text-foreground">
+            <button onClick={() => setDescOpen((o) => !o)} aria-expanded={descOpen} className="flex items-center justify-between w-full label-mono text-foreground">
               <span>{t("Description", "ការពិពណ៌នា")}</span><Plus size={14} className={`transition-transform ${descOpen ? "rotate-45" : ""}`} />
             </button>
             {descOpen && (product.description || product.overview || product.overview_khmer) && (
-              <p className="text-sm text-muted-foreground leading-relaxed mt-4 inertia-fade">
+              <p className="text-sm text-muted-foreground leading-relaxed mt-4 inertia-fade whitespace-pre-line">
                 {t(product.description || product.overview, product.overview_khmer || product.description)}
               </p>
             )}

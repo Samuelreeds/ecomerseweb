@@ -38,15 +38,21 @@ export default function Footer() {
             {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។")}
           </p>
         </div>
-        <div className="relative">
-          <input 
-            type="email" 
-            placeholder="your@email.com" 
-            className="w-full bg-transparent border-b border-slate-700 py-4 pr-32 outline-none focus:border-white transition-colors font-mono text-sm text-white placeholder:text-slate-500"
-          />
-          <button className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase hover:text-slate-300 transition-colors flex items-center gap-2">
-            {t("Subscribe", "ចុះឈ្មោះ")} <ArrowRight size={14} />
-          </button>
+        {/* Newsletter sign-up has no backend yet: shown as disabled ("coming soon") instead of silently doing nothing. */}
+        <div>
+          <div className="relative opacity-50">
+            <input
+              type="email"
+              disabled
+              aria-disabled="true"
+              placeholder="your@email.com"
+              className="w-full bg-transparent border-b border-slate-700 py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-slate-500 cursor-not-allowed"
+            />
+            <button type="button" disabled className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 cursor-not-allowed">
+              {t("Subscribe", "ចុះឈ្មោះ")} <ArrowRight size={14} />
+            </button>
+          </div>
+          <p className="label-mono text-[10px] text-slate-500 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។")}</p>
         </div>
       </div>
 
@@ -77,7 +83,6 @@ export default function Footer() {
           <ul className="space-y-4 text-sm text-slate-300">
             <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង")}</Link></li>
             <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង")}</Link></li>
-            <li><Link to="/shop" className="hover:text-white transition-colors">{t("Categories", "ប្រភេទ")}</Link></li>
             {/* Syncing Contact Details */}
             <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
             <li className="font-mono text-xs text-slate-400">{email}</li>

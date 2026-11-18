@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, X } from "lucide-react";
+import { Search, X, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Image as BaseImage } from "@/components/ui/image";
 import { useAuth } from "@/lib/AuthContext";
@@ -56,6 +56,11 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
     return () => clearTimeout(timer);
   }, [q, user]);
 
+  const seeAll = () => {
+    onClose();
+    navigate(`/shop?q=${encodeURIComponent(q.trim())}`);
+  };
+
   if (!open) return null;
 
   return (
@@ -63,17 +68,24 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="absolute top-0 left-0 right-0 bg-background inertia-up">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-6">
-          <div className="flex items-center gap-4 border-b hairline pb-4">
+          {/* Enter opens the full results page in Shop (?q=) */}
+          <form
+            role="search"
+            onSubmit={(e) => { e.preventDefault(); if (q.trim()) seeAll(); }}
+            className="flex items-center gap-4 border-b hairline pb-4"
+          >
             <Search size={20} strokeWidth={1.5} className="text-muted-foreground" />
             <input
               autoFocus
+              type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t("Search products…", "ស្វែងរកផលិតផល…")}
+              aria-label={t("Search products", "ស្វែងរកផលិតផល")}
               className="flex-1 bg-transparent outline-none font-display text-2xl md:text-4xl tracking-[-0.04em] placeholder:text-muted-foreground/50"
             />
-            <button onClick={onClose} aria-label={t("Close search", "បិទការស្វែងរក")}><X size={20} strokeWidth={1.5} /></button>
-          </div>
+            <button type="button" onClick={onClose} aria-label={t("Close search", "បិទការស្វែងរក")}><X size={20} strokeWidth={1.5} /></button>
+          </form>
 
           {q.trim() && (
             <div className="py-6">
@@ -100,6 +112,15 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
                     </Link>
                   ))}
                 </div>
+              )}
+              {!loading && results.length > 0 && (
+                <button
+                  type="button"
+                  onClick={seeAll}
+                  className="mt-6 inline-flex items-center gap-2 label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity"
+                >
+                  {t("See all results", "មើលលទ្ធផលទាំងអស់")} <ArrowRight size={14} />
+                </button>
               )}
             </div>
           )}
