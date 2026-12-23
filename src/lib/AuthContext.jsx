@@ -3,6 +3,26 @@ import { supabase } from '@/lib/supabase';
 
 const AuthContext = createContext();
 
+/**
+ * Creates the signed-in user's profile row when it is missing (older accounts, or a sign-up
+ * whose profile was never written). Uses the "insert your own profile" policy. Never throws.
+ * @param {any} authUser  supabase auth user
+ * @param {{ full_name?: string, phone?: string }} [extra]
+ */
+export async function ensureProfile(authUser, extra = {}) {
+  if (!authUser?.id || !authUser.email) return null;
+  const meta = authUser.user_metadata || {};
+  const { error } = await supabase.from('profiles').upsert({
+    id: authUser.id,
+    email: authUser.email,
+    full_name: extra.full_name || meta.full_name || null,
+    phone: extra.phone || meta.phone || null,
+    b2b_role: null,
+  }, { onConflict: 'id', ignoreDuplicates: true });
+  if (error) console.warn('Could not create the account profile:', error.message);
+  return error ? null : true;
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(/** @type {any} */ (null));
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -50,14 +70,22 @@ export const AuthProvider = ({ children }) => {
       if (sessionError) throw sessionError;
 
       if (session?.user) {
-        // Fetch extended profile data (roles, full name, etc.)
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single();
+        // Fetch extended profile data (roles, full name, etc.); create it if the account has none
+        const loadProfile = () => supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+        let { data: profile } = await loadProfile();
+        if (!profile && await ensureProfile(session.user)) {
+          ({ data: profile } = await loadProfile());
+        }
 
-        setUser({ ...session.user, ...profile });
+        // Wholesale application, status and tier (release 10). Null when there is none,
+        // or when the database function is not there yet.
+        let wholesale = null;
+        if (profile?.b2b_company_id) {
+          const { data: w, error: wError } = await supabase.rpc('my_wholesale');
+          if (!wError) wholesale = w || null;
+        }
+
+        setUser({ ...session.user, ...profile, wholesale });
         setIsAuthenticated(true);
       } else {
         setUser(null);

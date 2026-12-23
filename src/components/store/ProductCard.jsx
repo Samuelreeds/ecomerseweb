@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart-context";
 import { useLocalization } from "@/lib/localization-context";
 import { Image } from "@/components/ui/image";
 import { formatVariantLabel } from "@/lib/product-pricing";
+import { useSalePricing } from "@/lib/promotions";
 
 export default function ProductCard({ product, index = 0 }) {
   const { addItem, toggleWishlist, isInWishlist } = useCart();
@@ -14,8 +15,11 @@ export default function ProductCard({ product, index = 0 }) {
   const [hovered, setHovered] = useState(false);
   const liked = isInWishlist(product.id);
 
-  const hasDiscount = product.discount_price != null && product.discount_price < product.price;
-  const discountPct = hasDiscount ? Math.round((1 - product.discount_price / product.price) * 100) : 0;
+  // Shop price, its own sale price and any live campaign sale (lib/promotions.js)
+  const pricing = useSalePricing();
+  const view = pricing.card(product);
+  const hasDiscount = view.discount_price != null && view.discount_price < view.price;
+  const discountPct = hasDiscount ? Math.round((1 - view.discount_price / view.price) * 100) : 0;
   const secondary = product.images?.[1] || product.images?.[0];
   const lowStock = product.stock > 0 && product.stock <= 5;
   const soldOut = product.stock <= 0;
@@ -86,7 +90,7 @@ export default function ProductCard({ product, index = 0 }) {
                       sku: singleVariant.sku,
                       size: singleVariant.size || "Default",
                       scent: singleVariant.scent || "Default",
-                      price: singleVariant.effective_price,
+                      price: pricing.variant(product, singleVariant).final,
                       quantity: 1,
                       max_stock: singleVariant.available,
                     });
@@ -117,11 +121,11 @@ export default function ProductCard({ product, index = 0 }) {
           {/* Automatically formats price into USD or KHR */}
           {hasDiscount ? (
             <>
-              <span className="font-mono text-sm line-through text-muted-foreground mr-1.5">{formatPrice(product.price)}</span>
-              <span className="font-mono text-sm">{formatPrice(product.discount_price)}</span>
+              <span className="font-mono text-sm line-through text-muted-foreground mr-1.5">{formatPrice(view.price)}</span>
+              <span className="font-mono text-sm">{formatPrice(view.discount_price)}</span>
             </>
           ) : (
-            <span className="font-mono text-sm">{formatPrice(product.price)}</span>
+            <span className="font-mono text-sm">{formatPrice(view.price)}</span>
           )}
         </div>
       </div>

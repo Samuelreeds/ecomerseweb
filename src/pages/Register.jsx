@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { ensureProfile } from "@/lib/AuthContext";
 import { Button as BaseButton } from "@/components/ui/button";
 import { Input as BaseInput } from "@/components/ui/input";
 import { Label as BaseLabel } from "@/components/ui/label";
@@ -66,20 +67,10 @@ export default function Register() {
 
       if (signUpError) throw signUpError;
       
-      // 2. CREATE PUBLIC PROFILE DIRECTLY FROM FRONTEND
-      // This bypasses the need for SQL triggers and guarantees it works
-      if (authData?.user) {
-        try {
-          await supabase.from('users').upsert({
-            id: authData.user.id,
-            email: email,
-            full_name: fullName.trim(),
-            phone: phone.trim(),
-            role: 'customer'
-          }, { onConflict: 'id' });
-        } catch (fallbackErr) {
-          console.warn("Public profile sync warning:", fallbackErr);
-        }
+      // 2. Make sure the customer has a profile row (a database trigger may already have made it).
+      // role/status keep their database defaults; b2b_role must stay empty for a new customer.
+      if (authData?.session && authData.user) {
+        await ensureProfile(authData.user, { full_name: fullName.trim(), phone: phone.trim() });
       }
 
       // 3. Reroute instantly to the homepage and refresh the user session

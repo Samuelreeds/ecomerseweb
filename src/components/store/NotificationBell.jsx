@@ -35,6 +35,7 @@ function getNotificationIcon(type) {
     case 'order_failed_delivery':
       return <AlertTriangle size={14} className="text-rose-600" />;
     case 'b2b_quote_approved':
+    case 'b2b_application':
       return <CheckCheck size={14} className="text-amber-600" />;
     default:
       return <Bell size={14} className="text-foreground" />;
@@ -77,6 +78,8 @@ export default function NotificationBell() {
     setTimeout(() => {
       if (notification.type === 'b2b_quote_approved') {
         navigate('/account');
+      } else if (notification.type === 'b2b_application') {
+        navigate('/wholesale');
       } else {
         navigate('/account/orders');
       }

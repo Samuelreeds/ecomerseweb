@@ -6,43 +6,27 @@ import { supabase } from "@/lib/supabase";
  *
  * Product listing pages (Shop, Home, Wishlist, Related, Search) all show the same
  * card, so they must derive price, sale price and stock from the same data:
- * active `product_variants` + `variant_stock_balances` (+ B2B price list when the
- * user's company is approved). This logic was previously only in Shop.jsx.
+ * active `product_variants` + `variant_stock_balances`. Cards show shop prices; wholesale
+ * prices are shown on the product page and in the cart (lib/wholesale.js).
  */
 
 /** Select string for products with their variants embedded. */
 export const PRODUCT_WITH_VARIANTS_SELECT = "*, product_variants(*)";
 
-const getActiveB2B = (user) =>
-  user?.b2b_companies?.status === "approved" ? user.b2b_companies : null;
-
 const toNumber = (v) => (v === null || v === undefined || v === "" ? null : Number(v));
 
 /**
- * Fetch stock balances and (if applicable) B2B prices for the given variant IDs.
+ * Fetch stock balances for the given variant IDs.
+ * `b2bMap` stays empty: per-variant B2B price lists were replaced by tier discounts (release 10).
  * @param {string[]} variantIds
- * @param {any} user
  */
-export async function fetchVariantLookups(variantIds, user) {
+export async function fetchVariantLookups(variantIds) {
   const balancesMap = {};
   const b2bMap = {};
   if (!variantIds || variantIds.length === 0) return { balancesMap, b2bMap };
 
-  const activeB2B = getActiveB2B(user);
-
-  const [balRes, b2bRes] = await Promise.all([
-    supabase.from("variant_stock_balances").select("variant_id, available").in("variant_id", variantIds),
-    activeB2B?.price_list_id
-      ? supabase
-          .from("b2b_price_list_items")
-          .select("variant_id, b2b_price")
-          .eq("price_list_id", activeB2B.price_list_id)
-          .in("variant_id", variantIds)
-      : Promise.resolve({ data: null }),
-  ]);
-
-  balRes?.data?.forEach((b) => { balancesMap[b.variant_id] = b.available; });
-  b2bRes?.data?.forEach((i) => { b2bMap[i.variant_id] = i.b2b_price; });
+  const { data } = await supabase.from("variant_stock_balances").select("variant_id, available").in("variant_id", variantIds);
+  data?.forEach((b) => { balancesMap[b.variant_id] = b.available; });
 
   return { balancesMap, b2bMap };
 }
@@ -107,7 +91,7 @@ export async function enrichProducts(products, user) {
   const variantIds = products.flatMap((p) =>
     (p.product_variants || []).filter((v) => v.is_active).map((v) => v.id)
   );
-  const { balancesMap, b2bMap } = await fetchVariantLookups(variantIds, user);
+  const { balancesMap, b2bMap } = await fetchVariantLookups(variantIds);
   return products.map((p) => mapProductForCard(p, balancesMap, b2bMap));
 }
 

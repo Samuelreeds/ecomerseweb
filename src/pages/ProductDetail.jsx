@@ -14,6 +14,9 @@ import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts, formatVariantLabel } from "@/lib/product-pricing";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { wholesaleTier, wholesaleUnitPrice } from "@/lib/wholesale";
+import { useSalePricing } from "@/lib/promotions";
+import CampaignCountdown from "@/components/store/CampaignCountdown";
 import Spinner from "@/components/store/Spinner";
 
 /** @type {any} */
@@ -57,13 +60,6 @@ export default function ProductDetail() {
         balances?.forEach(b => { balancesMap[b.variant_id] = b; });
       }
 
-      // B2B Resolution
-      let b2bPrices = /** @type {Record<string, number>} */ ({});
-      if (variantIds.length > 0 && user?.b2b_companies?.status === 'approved' && user.b2b_companies.price_list_id) {
-         const { data: b2bData } = await supabase.from('b2b_price_list_items').select('variant_id, b2b_price').eq('price_list_id', user.b2b_companies.price_list_id).in('variant_id', variantIds);
-         b2bData?.forEach(d => { b2bPrices[d.variant_id] = d.b2b_price; });
-      }
-
       let activeVariants = (p.product_variants || [])
         .filter((/** @type {any} */ v) => v.is_active)
         .map((/** @type {any} */ v) => ({ ...v, balances: balancesMap[v.id] || { available: 0, on_hand: 0 } }));
@@ -98,14 +94,13 @@ export default function ProductDetail() {
       // Same price/stock mapping as Shop and other product cards.
       const related = await enrichProducts(relatedRaw, user);
 
-      return { product: p, b2bPrices, related };
+      return { product: p, related };
     },
     staleTime: 2 * 60 * 1000, 
   });
 
   const product = productData?.product;
   const related = productData?.related || [];
-  const b2bPrices = productData?.b2bPrices || {};
 
   // Auto-select first available variant on load
   useEffect(() => {
@@ -141,13 +136,17 @@ export default function ProductDetail() {
     setActiveImg(0);
   }, [selectedVariant]);
 
-  const activeB2B = user?.b2b_companies?.status === 'approved' ? user.b2b_companies : null;
-  const b2bPriceOverride = selectedVariant ? b2bPrices[selectedVariant.id] : undefined;
-  
-  const currentPrice = b2bPriceOverride ?? selectedVariant?.discount_price ?? selectedVariant?.price ?? 0;
+  // Wholesale members see their tier price; it applies once the order meets the tier minimum
+  const tier = wholesaleTier(user);
+
+  // Shop price, the variant's own sale price and any live campaign sale (lib/promotions.js)
+  const pricing = useSalePricing();
+  const priced = pricing.variant(product, selectedVariant);
+  const currentPrice = priced.final;
+  const basePrice = priced.base;
   const stockAvailable = selectedVariant?.balances?.available ?? 0;
-  const hasDiscount = b2bPriceOverride === undefined && selectedVariant?.discount_price != null && selectedVariant.discount_price < selectedVariant.price;
-  const discountPct = hasDiscount ? Math.round((1 - selectedVariant.discount_price / selectedVariant.price) * 100) : 0;
+  const hasDiscount = currentPrice < basePrice;
+  const discountPct = hasDiscount ? Math.round((1 - currentPrice / basePrice) * 100) : 0;
   
   const canonicalUrl = `${window.location.origin}/product/${product?.id}`;
   const localizedTitle = product ? t(product.name, product.name_khmer) : t("Product", "ផលិតផល", "product.title_fallback");
@@ -228,7 +227,6 @@ export default function ProductDetail() {
             {product.is_new && <span className="label-mono border hairline px-2 py-1 bg-background">{t("New", "ថ្មី", "product.new")}</span>}
             {product.is_best_seller && <span className="label-mono border hairline px-2 py-1 bg-background">{t("Best Seller", "លក់ដាច់បំផុត", "product.best_seller")}</span>}
             {hasDiscount && <span className="label-mono bg-foreground text-background px-2 py-1">−{discountPct}%</span>}
-            {b2bPriceOverride !== undefined && <span className="label-mono bg-emerald-700 text-white px-2 py-1 uppercase">{t("Wholesale Rate", "តម្លៃបោះដុំ", "product.wholesale_rate")}</span>}
           </div>
 
           <h1 className="font-display text-3xl md:text-5xl tracking-[-0.04em] leading-[0.95]">{localizedTitle}</h1>
@@ -236,9 +234,26 @@ export default function ProductDetail() {
 
           <div className="flex items-baseline gap-3 mt-6">
             <span className="font-mono text-3xl tracking-tight text-foreground">{formatPrice(currentPrice)}</span>
-            {(hasDiscount || b2bPriceOverride !== undefined) && <span className="font-mono text-lg text-muted-foreground line-through">{formatPrice(selectedVariant.price)}</span>}
+            {hasDiscount && <span className="font-mono text-lg text-muted-foreground line-through">{formatPrice(basePrice)}</span>}
           </div>
-          {hasDiscount && <p className="label-mono text-destructive mt-1">{t("You save", "អ្នកសន្សំបាន", "product.you_save")} {formatPrice(selectedVariant.price - currentPrice)} ({discountPct}%)</p>}
+          {hasDiscount && <p className="label-mono text-destructive mt-1">{t("You save", "អ្នកសន្សំបាន", "product.you_save")} {formatPrice(basePrice - currentPrice)} ({discountPct}%)</p>}
+          {priced.sale && (
+            <p className="label-mono text-muted-foreground mt-1">
+              {priced.sale.name}
+              {priced.sale.show_countdown && priced.sale.ends_at && <> · <CampaignCountdown endsAt={priced.sale.ends_at} /></>}
+            </p>
+          )}
+          {tier && (
+            <p className="mt-3 inline-flex flex-wrap items-center gap-2 text-sm">
+              <span className="label-mono bg-emerald-700 text-white px-2 py-1 uppercase">{t("Wholesale", "លក់ដុំ", "product.wholesale_badge")}</span>
+              <span className="font-mono">{formatPrice(wholesaleUnitPrice(currentPrice, tier))}</span>
+              <span className="text-muted-foreground text-xs">
+                {tier.minPacks > 0 || tier.minUsd > 0
+                  ? t("{tier} price on orders of {packs}+ packs", "តម្លៃ {tier} សម្រាប់ការបញ្ជាទិញ {packs}+ កញ្ចប់", "product.wholesale_min", { tier: tier.name, packs: tier.minPacks })
+                  : t("{tier} price", "តម្លៃ {tier}", "product.wholesale_tier_price", { tier: tier.name })}
+              </span>
+            </p>
+          )}
 
           <div className="mt-4 flex items-center gap-2 label-mono">
             <span className={`w-2 h-2 rounded-full ${soldOut ? "bg-destructive" : lowStock ? "bg-amber-500" : "bg-emerald-500"}`} />

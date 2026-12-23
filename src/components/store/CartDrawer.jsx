@@ -6,10 +6,15 @@ import { useCart } from "@/lib/cart-context";
 import { useLocalization } from "@/lib/localization-context";
 import { Image } from "@/components/ui/image";
 import { formatVariantLabel } from "@/lib/product-pricing";
+import WholesaleCartNote from "@/components/store/WholesaleCartNote";
+import { useCartQuote } from "@/lib/cart-quote";
+import { LinePrice, PromoLines, FreeShippingHint } from "@/components/store/CartPromotions";
 
 export default function CartDrawer() {
   const { items, drawerOpen, closeDrawer, removeItem, updateQty, totals } = useCart();
   const { formatPrice, t } = useLocalization(); // <-- Hooked in
+  // Server prices (sales, deals, gift, free shipping); falls back to the cart's own totals
+  const { quote, lineByRef } = useCartQuote();
 
   return (
     <div className={`fixed inset-0 z-[80] ${drawerOpen ? "" : "pointer-events-none"}`}>
@@ -78,7 +83,7 @@ export default function CartDrawer() {
                             <Plus size={12} />
                           </button>
                         </div>
-                        <span className="font-mono text-sm">{formatPrice(item.price * item.quantity)}</span>
+                        <LinePrice line={lineByRef[item.key]} fallback={(item.active_price ?? item.price) * item.quantity} />
                       </div>
                     </div>
                   </div>
@@ -87,11 +92,27 @@ export default function CartDrawer() {
             </div>
 
             <div className="border-t hairline px-6 py-5 space-y-3">
+              <WholesaleCartNote wholesale={totals.wholesale} />
               <div className="flex justify-between label-mono text-muted-foreground">
-                <span>{t("Subtotal", "សរុបរង", "cart.subtotal")}</span><span className="font-mono text-foreground">{formatPrice(totals.subtotal)}</span>
+                <span>{t("Subtotal", "សរុបរង", "cart.subtotal")}</span><span className="font-mono text-foreground">{formatPrice(quote ? Number(quote.subtotal) : totals.subtotal)}</span>
               </div>
+              <PromoLines quote={quote} />
+              {quote?.free_shipping && (
+                <div className="flex justify-between label-mono text-emerald-700">
+                  <span>{t("Shipping", "ការដឹកជញ្ជូន", "cart.shipping")}</span><span className="font-mono">{t("Free", "ឥតគិតថ្លៃ", "promo.free")}</span>
+                </div>
+              )}
+              {Number(quote?.discount_total) > 0 && (
+                <div className="flex justify-between label-mono">
+                  <span>{t("Total before shipping", "សរុបមុនថ្លៃដឹកជញ្ជូន", "cart.total_before_shipping")}</span>
+                  <span className="font-mono">{formatPrice(Number(quote.subtotal) - Number(quote.discount_total))}</span>
+                </div>
+              )}
+              <FreeShippingHint quote={quote} />
               <p className="label-mono text-muted-foreground text-[10px]">
-                {t("Shipping & tax calculated at checkout", "ថ្លៃដឹកជញ្ជូន និងពន្ធនឹងត្រូវគណនានៅពេលទូទាត់", "cart.shipping_and_tax_calculated_at_checkout")}
+                {quote?.free_shipping
+                  ? t("Tax calculated at checkout", "ពន្ធនឹងត្រូវគណនានៅពេលទូទាត់", "cart.tax_calculated_at_checkout")
+                  : t("Shipping & tax calculated at checkout", "ថ្លៃដឹកជញ្ជូន និងពន្ធនឹងត្រូវគណនានៅពេលទូទាត់", "cart.shipping_and_tax_calculated_at_checkout")}
               </p>
               <Link
                 to="/checkout"

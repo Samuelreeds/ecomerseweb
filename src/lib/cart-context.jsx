@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
-import { useAuth } from "@/lib/AuthContext"; // NEW: Need auth to get b2b_company status
+import { useAuth } from "@/lib/AuthContext";
+import { wholesaleTier, priceCartWholesale } from "@/lib/wholesale";
 import { toast } from "@/components/ui/use-toast";
 
 const CartContext = createContext(/** @type {any} */ (null));
@@ -20,9 +21,17 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState(() => /** @type {any[]} */ (load("atelier_cart", [])));
   const [wishlist, setWishlist] = useState(() => /** @type {string[]} */ (load("atelier_wishlist", [])));
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { user } = useAuth(); // NEW: Pull user to verify B2B
+  const { user } = useAuth(); // wholesale customers see their tier price in the cart
 
   const [cartExpiresAt, setCartExpiresAt] = useState(() => localStorage.getItem("atelier_cart_expires_at") || null);
+
+  // Promo code typed at checkout; the server decides whether it applies (lib/cart-quote.js)
+  const [promoCode, setPromoCodeState] = useState(() => localStorage.getItem("noir_promo_code") || "");
+  const setPromoCode = useCallback((/** @type {string} */ code) => {
+    const v = String(code || "").trim().toUpperCase().slice(0, 32);
+    setPromoCodeState(v);
+    if (v) localStorage.setItem("noir_promo_code", v); else localStorage.removeItem("noir_promo_code");
+  }, []);
 
   useEffect(() => { localStorage.setItem("atelier_cart", JSON.stringify(items)); }, [items]);
   useEffect(() => { localStorage.setItem("atelier_wishlist", JSON.stringify(wishlist)); }, [wishlist]);
@@ -108,41 +117,37 @@ export function CartProvider({ children }) {
     setItems([]);
     setCartExpiresAt(null);
     localStorage.removeItem("atelier_cart_expires_at");
-  }, []);
+    setPromoCode("");
+  }, [setPromoCode]);
 
   const toggleWishlist = useCallback((/** @type {string} */ productId) => {
     setWishlist((/** @type {string[]} */ prev) => prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]);
   }, []);
 
-  // NEW: Override active prices dynamically if user is approved B2B and has pricing mapping
-  const activeB2BCompany = user?.b2b_companies?.status === 'approved' ? user.b2b_companies : null;
-  
+  // Wholesale: once the order meets the tier minimum, every line gets the tier price.
+  // Same rule as checkout on the server (lib/wholesale.js).
+  const wholesale = useMemo(() => priceCartWholesale(items, wholesaleTier(user)), [items, user]);
+
   const mappedItems = useMemo(() => {
-    if (!activeB2BCompany) return items;
-    // B2B Pricing is resolved in checkout RPC, but for UI display we map if data was fetched
-    return items.map(item => {
-      if (item.b2b_price_override) {
-        return { ...item, active_price: item.b2b_price_override };
-      }
-      return { ...item, active_price: item.price };
-    });
-  }, [items, activeB2BCompany]);
+    if (!wholesale?.eligible) return items;
+    return items.map((i) => ({ ...i, active_price: wholesale.unitPrice(i.price) }));
+  }, [items, wholesale]);
 
   const totals = useMemo(() => {
-    const subtotal = mappedItems.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.active_price || i.price) * i.quantity, 0);
+    const subtotal = mappedItems.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.active_price ?? i.price) * i.quantity, 0);
     const originalSubtotal = mappedItems.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + (i.original_price ?? i.price) * i.quantity, 0);
     const itemCount = mappedItems.reduce((/** @type {number} */ s, /** @type {any} */ i) => s + i.quantity, 0);
     const shippingFee = subtotal > 250 || subtotal === 0 ? 0 : 18;
     const tax = +(subtotal * 0.08).toFixed(2);
     const total = +(subtotal + shippingFee + tax).toFixed(2);
-    return { subtotal: +subtotal.toFixed(2), originalSubtotal, itemCount, shippingFee, tax, total };
-  }, [mappedItems]);
+    return { subtotal: +subtotal.toFixed(2), originalSubtotal, itemCount, shippingFee, tax, total, wholesale };
+  }, [mappedItems, wholesale]);
 
   const value = useMemo(() => ({
     items: mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer,
-    addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt,
+    addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt, promoCode, setPromoCode,
     isInWishlist: (/** @type {string} */ id) => wishlist.includes(id),
-  }), [mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer, addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt]);
+  }), [mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer, addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt, promoCode, setPromoCode]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -14,6 +14,8 @@ import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useCategories } from "@/hooks/useCategories";
 import Spinner from "@/components/store/Spinner";
 import SmartLink from "@/components/store/SmartLink";
+import CampaignCountdown from "@/components/store/CampaignCountdown";
+import { usePromotions } from "@/lib/promotions";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -102,7 +104,10 @@ export default function Home() {
   const promoSubheading = t("The Skin-First Approach", undefined, "home.promo.subheading");
   const promoImage = setting("home.promo.image");
   const promoBtnText = t("Discover", undefined, "home.promo.button_text");
-  const promoBtnLink = setting("home.promo.button_link") || "/shop";
+  // A live campaign marked "Feature on the homepage banner" (admin → Campaigns) sets the button
+  // link and shows its countdown; the image and text stay under Storefront Content.
+  const featuredCampaign = usePromotions().find((p) => p.home_banner);
+  const promoBtnLink = featuredCampaign?.announce_link || setting("home.promo.button_link") || "/shop";
 
   // Section order and visibility (admin: Homepage → Section order / Show …).
   const marqueeWords = setting("home.marquee.words") || [];
@@ -302,6 +307,9 @@ export default function Home() {
             <Reveal>
               <p className="label-mono text-white/80 mb-4">— {promoSubheading}</p>
               <h2 className="font-display text-5xl md:text-7xl lg:text-8xl tracking-[-0.05em] leading-[0.9] whitespace-pre-line">{promoHeading}</h2>
+              {featuredCampaign?.show_countdown && featuredCampaign.ends_at && (
+                <p className="mt-6"><CampaignCountdown endsAt={featuredCampaign.ends_at} className="label-mono bg-white text-black px-3 py-1.5 inline-block" /></p>
+              )}
               <SmartLink to={promoBtnLink} className="inline-flex items-center gap-2 mt-8 label-mono border border-white/50 px-6 py-3 text-white transition-transform duration-300 hover:scale-105">
                 {promoBtnText} <ArrowRight size={14} />
               </SmartLink>

@@ -11,22 +11,19 @@ import { Image as BaseImage } from "@/components/ui/image";
 import { trackEvent, getSalesChannel } from "@/lib/analytics";
 import { captureError } from "@/lib/error-monitor";
 import { useStoreSettings, checkoutRules } from "@/hooks/useStoreSettings";
+import WholesaleCartNote from "@/components/store/WholesaleCartNote";
+import { CAMBODIA_PROVINCES } from "@/lib/cambodia";
+import { useCartQuote, cartPayload } from "@/lib/cart-quote";
+import { LinePrice, PromoLines, FreeShippingHint, PromoCodeField } from "@/components/store/CartPromotions";
+import { toast } from "@/components/ui/use-toast";
 
 /** @type {any} */
 const Image = BaseImage;
 
-const CAMBODIA_PROVINCES = [
-  "Banteay Meanchey", "Battambang", "Kampong Cham", "Kampong Chhnang",
-  "Kampong Speu", "Kampong Thom", "Kampot", "Kandal", "Kep",
-  "Koh Kong", "Kratie", "Mondulkiri", "Oddar Meanchey", "Pailin",
-  "Phnom Penh", "Preah Sihanouk", "Preah Vihear", "Prey Veng",
-  "Pursat", "Ratanakiri", "Siem Reap", "Stung Treng", "Svay Rieng",
-  "Takeo", "Tboung Khmum"
-];
 
 
 export default function Checkout() {
-  const { items, totals, clearCart, cartExpiresAt } = /** @type {any} */ (useCart());
+  const { items, totals, clearCart, cartExpiresAt, promoCode } = /** @type {any} */ (useCart());
   const { user } = /** @type {any} */ (useAuth());
   const { formatPrice, t, setting } = useLocalization();
   useSEO({ title: t("Checkout", "ការទូទាត់ប្រាក់", "checkout.seo_title") });
@@ -88,17 +85,28 @@ export default function Checkout() {
   const validDelivery = !!(form.name && form.phone && form.address && form.province);
   const validPayment = !!form.transactionImage;
 
-  const activeShippingFee = form.province 
+  // The server's price for this cart (release 11): campaigns, promo code, gift, shipping and tax.
+  // Shipping is priced once a listed province is chosen. Without it (older database) the cart's own totals are used.
+  const quoteProvince = CAMBODIA_PROVINCES.includes(form.province) ? form.province : null;
+  const { quote, lineByRef } = useCartQuote(quoteProvince);
+
+  const fallbackShippingFee = form.province 
     ? (form.province.trim().toLowerCase() === "phnom penh" 
         ? rules.shippingPP 
         : rules.shippingProvince) 
     : 0; 
+  const activeShippingFee = quote
+    ? (quote.shipping_fee != null ? Number(quote.shipping_fee) : (quote.free_shipping ? 0 : fallbackShippingFee))
+    : fallbackShippingFee;
   
-  const activeTaxAmount = rules.enableTax 
-    ? (totals.subtotal * (rules.taxRate / 100))
-    : 0;
+  const activeTaxAmount = quote
+    ? Number(quote.tax) || 0
+    : rules.enableTax ? (totals.subtotal * (rules.taxRate / 100)) : 0;
 
-  const activeTotal = totals.subtotal + activeShippingFee + activeTaxAmount;
+  const activeSubtotal = quote ? Number(quote.subtotal) : totals.subtotal;
+  const activeTotal = quote
+    ? Number(quote.grand_total) + (quote.shipping_fee == null ? activeShippingFee : 0)
+    : totals.subtotal + activeShippingFee + activeTaxAmount;
 
   const handleCartExpiredAcknowledge = () => {
     setShowCartExpiredModal(false); 
@@ -133,18 +141,8 @@ export default function Checkout() {
     try {
       const finalUserId = (user && user.id) ? user.id : null;
 
-      const mappedItems = items.map((/** @type {any} */ i) => {
-        const cleanProductId = i.product_id || (typeof i.id === 'string' && i.id.includes('-') && i.id.length > 36 ? i.id.substring(0, 36) : i.id);
-        return {
-          product_id: cleanProductId,
-          quantity: i.quantity,
-          selected_size: i.size || null,
-          selected_color: i.color || null
-        };
-      });
-
-      // v2 also returns a one-time guest token (guests only), needed to attach the receipt.
-      const { data: created, error: rpcError } = await supabase.rpc('create_checkout_order_v2', {
+      const mappedItems = cartPayload(items);
+      const orderArgs = {
         p_user_id: finalUserId,
         p_name: form.name,
         p_phone: form.phone,
@@ -152,15 +150,30 @@ export default function Checkout() {
         p_province: form.province,
         p_items: mappedItems,
         p_sales_channel: getSalesChannel() // Pass dynamically captured attribution channel
-      });
+      };
+
+      // v3 (release 11) applies campaigns and the promo code; v2 is the same without them.
+      // Both return a one-time guest token (guests only), needed to attach the receipt.
+      let { data: created, error: rpcError } = await supabase.rpc('create_checkout_order_v3', { ...orderArgs, p_code: promoCode || null });
+      if (rpcError?.code === 'PGRST202') {
+        ({ data: created, error: rpcError } = await supabase.rpc('create_checkout_order_v2', orderArgs));
+      }
 
       if (rpcError) {
         throw new Error(rpcError.message);
       }
 
-      // Snapshot the total shown at order creation so the payment step does not drift if the cart changes.
+      if (promoCode && created.code_applied === false) {
+        toast({
+          title: t("Your promo code was not applied", "កូដប្រូម៉ូសិនរបស់អ្នកមិនត្រូវបានអនុវត្តទេ", "checkout.code_not_applied"),
+          description: t("The order total below is what you pay.", "សរុបការបញ្ជាទិញខាងក្រោម គឺជាចំនួនដែលអ្នកត្រូវបង់។", "checkout.code_not_applied_note"),
+        });
+      }
+
+      // Pay exactly what the server charged (release 10 returns grand_total; older databases do not).
       // The guest token stays in memory only; it is never stored in the browser.
-      setCreatedOrder({ id: created.id, guestToken: created.guest_token ?? null, total: activeTotal });
+      const serverTotal = created.grand_total != null ? Number(created.grand_total) : null;
+      setCreatedOrder({ id: created.id, guestToken: created.guest_token ?? null, total: serverTotal ?? activeTotal });
       setShowQRPopup(true);
     } catch (/** @type {any} */ e) {
       console.error("Order Creation Error:", e);
@@ -381,20 +394,26 @@ export default function Checkout() {
                     <p className="text-sm truncate">{t(i.name, i.name)}</p>
                     <p className="label-mono text-muted-foreground text-[10px] mt-0.5">{t(i.color, i.color)} · {t(i.size, i.size)}</p>
                   </div>
-                  <span className="font-mono text-sm">{formatPrice(i.price * i.quantity)}</span>
+                  <LinePrice line={lineByRef[i.key]} fallback={(i.active_price ?? i.price) * i.quantity} />
                 </div>
               ))}
             </div>
             <div className="border-t hairline mt-5 pt-5 space-y-2.5">
+              <WholesaleCartNote wholesale={totals.wholesale} />
+              {!createdOrder && quote && !quote.wholesale && <PromoCodeField quote={quote} />}
               <div className="flex justify-between label-mono text-muted-foreground">
                 <span>{t("Subtotal", "សរុបរង", "checkout.subtotal")}</span>
-                <span className="font-mono text-foreground">{formatPrice(totals.subtotal)}</span>
+                <span className="font-mono text-foreground">{formatPrice(activeSubtotal)}</span>
               </div>
+              <PromoLines quote={quote} />
               
               <div className="flex justify-between label-mono text-muted-foreground">
                 <span>{t("Shipping", "ការដឹកជញ្ជូន", "checkout.shipping")}</span>
-                <span className="font-mono text-foreground">{formatPrice(activeShippingFee)}</span>
+                {quote?.free_shipping
+                  ? <span className="font-mono text-emerald-700">{t("Free", "ឥតគិតថ្លៃ", "promo.free")}</span>
+                  : <span className="font-mono text-foreground">{form.province ? formatPrice(activeShippingFee) : "—"}</span>}
               </div>
+              <FreeShippingHint quote={quote} />
               
               {rules.enableTax && (
                 <div className="flex justify-between label-mono text-muted-foreground">

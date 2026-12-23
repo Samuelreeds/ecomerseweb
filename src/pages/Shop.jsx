@@ -10,6 +10,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pricing";
 import { useCategories } from "@/hooks/useCategories";
+import { useSalePricing } from "@/lib/promotions";
 
 
 // Labels are edited in the admin portal (Shop page → sort_*); see sortLabel() in the component.
@@ -158,8 +159,13 @@ export default function Shop() {
 
   const clearAll = () => { setParams(new URLSearchParams()); setPage(1); };
 
+  // Price filters, "On sale" and price sorting use the shown price, campaign sales included
+  const pricing = useSalePricing();
   const filtered = useMemo(() => {
-    let r = [...all];
+    let r = all.map((/** @type {any} */ p) => {
+      const view = pricing.card(p);
+      return { ...p, price: view.price, discount_price: view.discount_price };
+    });
     // Text search (?q=), same fields as the search overlay.
     if (filters.q) {
       const ql = filters.q.toLowerCase();
@@ -200,7 +206,7 @@ export default function Shop() {
       default: r.sort((/** @type {any} */ a, /** @type {any} */ b) => new Date(b.created_at || b.created_date).getTime() - new Date(a.created_at || a.created_date).getTime());
     }
     return r;
-  }, [all, filters, sort]);
+  }, [all, filters, sort, pricing]);
 
   const paged = filtered.slice(0, page * PAGE_SIZE);
   const activeCount = filters.category.length + filters.color.length + filters.size.length + (filters.minPrice != null ? 1 : 0) + (filters.maxPrice != null ? 1 : 0) + (filters.discount ? 1 : 0)

@@ -105,9 +105,49 @@ $2.50 provinces) used when a value is missing.
 ## Wholesale page
 
 `/wholesale` (linked from the footer) is where customers apply for a wholesale (B2B) account. It
-replaces the "Business Account" box that used to be on the account Profile page. Applications
-create a `b2b_companies` row and link it to the customer's profile; staff approve them in the
-admin portal under B2B Portal → Companies. Its texts are the `wholesale.*` keys.
+replaces the "Business Account" box that used to be on the account Profile page. Its texts are the
+`wholesale.*` keys.
+
+How it works (database release 10, `sql/release10-wholesale.sql`):
+
+- **Applying.** A signed-in customer fills in the form. `submit_wholesale_application()` creates
+  the `b2b_companies` row and links it to their profile. A rejected application can be updated
+  and sent again.
+- **Reviewing.** Staff review in the admin portal under B2B Portal → Companies. Approving puts the
+  company in a tier; rejecting can include a reason the customer sees. The customer gets a
+  notification either way.
+- **Pricing.** Tiers are set under B2B Portal → Tiers. An approved company in an **Active** tier
+  gets the tier's discount off the shop price (sale prices included) once an order meets the
+  tier's minimum packs and minimum USD. `create_checkout_order()` applies it on the server;
+  `src/lib/wholesale.js` shows the same numbers on the product page, in the cart and at checkout.
+  Draft or Suspended tiers give no discount.
+- **Tier cards.** The Wholesale page shows a card for each Active tier: its description and
+  benefits (English and Khmer, edited under "Shown to customers" in the tier editor; release 10b),
+  the discount, and the order terms (minimum order, minimum per product, case size, deposit,
+  payment days). Margins and costs are never sent to the storefront. The minimum per product,
+  case size and deposit are shown as terms only; checkout does not enforce them yet.
+
+## Campaigns (release 11)
+
+Admin → **Campaigns** (permission `promotions:read` to view, `promotions:manage` to edit).
+
+- **Types.** Sale (% or $ off products, categories or everything), order discount, buy more
+  save (N or more), buy X get Y, free gift and free shipping. Every type except Sale can have a
+  promo code; without one it applies automatically. Codes can be limited (total uses, uses per
+  customer, first order only; the last two need a signed-in customer).
+- **How they combine.** Each item gets its best sale. Each order gets its best order discount
+  (order discount / buy more save / buy X get Y), one free gift and free shipping. A customer
+  types one code; when an automatic deal is worth more, the code is not used and the customer is
+  told. Approved wholesale customers keep their wholesale price and get no campaigns.
+- **Where prices are decided.** `_price_cart()` in the database. The cart and checkout show its
+  quote (`price_cart()`, `src/lib/cart-quote.js`) and `create_checkout_order_v3()` charges it, so
+  they always agree. Orders keep `discount_total`, the campaigns applied (`orders.promotions`) and
+  the code (`orders.promo_code`); `promotion_redemptions` counts uses.
+- **What the storefront shows.** Sale prices on product cards and pages (`src/lib/promotions.js`
+  mirrors the server's sale rule), the announcement bar (campaigns marked "Announce it", with an
+  optional countdown, take turns with the message under Announcement bar), and the homepage promo
+  banner (a campaign marked "Feature on the homepage banner" sets its button link and countdown).
+  Promo codes are never sent to the storefront.
 
 ## When the storefront adds new text
 

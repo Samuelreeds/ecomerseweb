@@ -52,14 +52,19 @@ const generateInvoicePDF = (/** @type {any} */ order, /** @type {any} */ formatP
 
   const finalY = (/** @type {any} */ (doc)).lastAutoTable.finalY + 12;
   
-  doc.text(`Subtotal:`, 140, finalY); doc.text(formatPrice(order.subtotal || 0), 195, finalY, { align: "right" });
-  doc.text(`Shipping:`, 140, finalY + 8); doc.text(formatPrice(order.shipping_fee || 0), 195, finalY + 8, { align: "right" });
+  // Promotions: the order discount comes off the subtotal before shipping and tax
+  let y = finalY;
+  doc.text(`Subtotal:`, 140, y); doc.text(formatPrice(order.subtotal || 0), 195, y, { align: "right" });
+  if (Number(order.discount_total) > 0) {
+    y += 8; doc.text(`Discount:`, 140, y); doc.text(`-${formatPrice(Number(order.discount_total))}`, 195, y, { align: "right" });
+  }
+  y += 8; doc.text(`Shipping:`, 140, y); doc.text(formatPrice(order.shipping_fee || 0), 195, y, { align: "right" });
   
   if (order.tax > 0) {
-    doc.text(`Tax:`, 140, finalY + 16); doc.text(formatPrice(order.tax), 195, finalY + 16, { align: "right" });
+    y += 8; doc.text(`Tax:`, 140, y); doc.text(formatPrice(order.tax), 195, y, { align: "right" });
   }
   
-  const totalY = finalY + (order.tax > 0 ? 26 : 18);
+  const totalY = y + 10;
   doc.setFont("helvetica", "bold");
   doc.text(`Grand Total:`, 140, totalY); doc.text(formatPrice(order.total), 195, totalY, { align: "right" });
   
