@@ -13,8 +13,8 @@ import SmartLink from "@/components/store/SmartLink";
 export default function About() {
   const { t, setting } = /** @type {any} */ (useLocalization());
   useSEO({ title: t("About", "អំពីយើង", "about.seo_title") });
-  // Fetch dynamic content from store_settings
-  const { settings, isLoading } = useStoreSettings();
+  // Texts come from site_content (t / setting); the skeleton waits for the shared settings load
+  const { isLoading } = useStoreSettings();
 
   // Fetch active events (Now serving as Past Archives)
   const { data: events = [] } = useQuery({
@@ -32,24 +32,24 @@ export default function About() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Text: admin override (site_content) → older store_settings column → default.
+  // Text: admin override (site_content) → built-in default.
   // Brand story and image have no template default: empty ones are hidden.
-  const heading = t(settings?.about_heading || "About NOIR MTD.", settings?.about_heading ? undefined : "អំពី NOIR MTD។", "about.heading");
-  const text = t(settings?.about_text || "", undefined, "about.text");
-  const imageUrl = setting("about.image", settings?.about_image) || "";
+  const heading = t("About NOIR MTD.", "អំពី NOIR MTD។", "about.heading");
+  const text = t("", undefined, "about.text");
+  const imageUrl = setting("about.image") || "";
 
   // Principles: only those filled in are shown; the section hides when none are set.
-  const principlesHeading = t(settings?.about_principles_heading || "", undefined, "about.principles.heading");
+  const principlesHeading = t("", undefined, "about.principles.heading");
   const principles = [
-    { n: "01", t: t(settings?.about_p1_title || "", undefined, "about.principles.1_title"), d: t(settings?.about_p1_desc || "", undefined, "about.principles.1_text") },
-    { n: "02", t: t(settings?.about_p2_title || "", undefined, "about.principles.2_title"), d: t(settings?.about_p2_desc || "", undefined, "about.principles.2_text") },
-    { n: "03", t: t(settings?.about_p3_title || "", undefined, "about.principles.3_title"), d: t(settings?.about_p3_desc || "", undefined, "about.principles.3_text") },
+    { n: "01", t: t("", undefined, "about.principles.1_title"), d: t("", undefined, "about.principles.1_text") },
+    { n: "02", t: t("", undefined, "about.principles.2_title"), d: t("", undefined, "about.principles.2_text") },
+    { n: "03", t: t("", undefined, "about.principles.3_title"), d: t("", undefined, "about.principles.3_text") },
   ].filter((p) => p.t || p.d);
   const showPrinciples = setting("about.principles.enabled") !== false;
 
-  const ctaHeading = t(settings?.about_cta_heading || "Begin the\nritual of discovery.", settings?.about_cta_heading ? undefined : "ចាប់ផ្តើម\nស្វែងរកផលិតផលរបស់យើង។", "about.cta.heading");
-  const ctaButtonText = t(settings?.about_cta_button_text || "Enter the Collection", settings?.about_cta_button_text ? undefined : "ស្វែងរកផលិតផល", "about.cta.button_text");
-  const ctaButtonLink = setting("about.cta.button_link", settings?.about_cta_button_link) || "/shop";
+  const ctaHeading = t("Begin the\nritual of discovery.", "ចាប់ផ្តើម\nស្វែងរកផលិតផលរបស់យើង។", "about.cta.heading");
+  const ctaButtonText = t("Enter the Collection", "ស្វែងរកផលិតផល", "about.cta.button_text");
+  const ctaButtonLink = setting("about.cta.button_link") || "/shop";
 
   return (
     <div className="bg-background">

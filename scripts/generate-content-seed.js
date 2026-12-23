@@ -34,6 +34,7 @@ export const SECTION_NAMES = {
   checkout: "Checkout",
   about: "About page",
   contact: "Contact page",
+  wholesale: "Wholesale page",
   legal: "Legal pages",
   wishlist: "Wishlist",
   notifications: "Notifications",

@@ -94,15 +94,15 @@ export default function Home() {
   const newArrivals = products.filter((/** @type {any} */ p) => p.is_new).slice(0, setting("home.new_arrivals.limit") ?? 6);
   const bestSellers = products.filter((/** @type {any} */ p) => p.is_best_seller).slice(0, setting("home.best_sellers.limit") ?? 6);
 
-  // Text: admin override (site_content) → older store_settings column → default.
-  const heroHeading = t(settings?.hero_heading || "WELCOME TO NOIR", undefined, "home.hero.heading");
-  const heroSubheading = t(settings?.hero_subheading || "DISCOVER OUR LATEST COLLECTION.", undefined, "home.hero.subheading");
+  // Text: admin override (site_content) → built-in default.
+  const heroHeading = t("WELCOME TO NOIR", undefined, "home.hero.heading");
+  const heroSubheading = t("DISCOVER OUR LATEST COLLECTION.", undefined, "home.hero.subheading");
 
-  const promoHeading = t(settings?.promo_heading || "The Signature Glow Series.", undefined, "home.promo.heading");
-  const promoSubheading = t(settings?.promo_subheading || "The Skin-First Approach", undefined, "home.promo.subheading");
-  const promoImage = setting("home.promo.image", settings?.promo_image);
-  const promoBtnText = t(settings?.promo_button_text || "Discover", undefined, "home.promo.button_text");
-  const promoBtnLink = setting("home.promo.button_link", settings?.promo_button_link) || "/shop";
+  const promoHeading = t("The Signature Glow Series.", undefined, "home.promo.heading");
+  const promoSubheading = t("The Skin-First Approach", undefined, "home.promo.subheading");
+  const promoImage = setting("home.promo.image");
+  const promoBtnText = t("Discover", undefined, "home.promo.button_text");
+  const promoBtnLink = setting("home.promo.button_link") || "/shop";
 
   // Section order and visibility (admin: Homepage → Section order / Show …).
   const marqueeWords = setting("home.marquee.words") || [];
@@ -119,8 +119,8 @@ export default function Home() {
   // Slide text comes from the slider record; otherwise the editable default.
   const heroBtnText = currentSliderData.cta_text_en
     ? t(currentSliderData.cta_text_en, currentSliderData.cta_text_km)
-    : t(settings?.hero_button_text || "SHOP NOW", undefined, "home.hero.button_text");
-  const heroBtnLink = currentSliderData.cta_link || setting("home.hero.button_link", settings?.hero_button_link) || "/shop";
+    : t("SHOP NOW", undefined, "home.hero.button_text");
+  const heroBtnLink = currentSliderData.cta_link || setting("home.hero.button_link") || "/shop";
   const slideIntervalMs = Math.max(2, setting("home.hero.interval_seconds") ?? 5) * 1000;
   const ctaEnabled = currentSliderData.cta_enabled !== false;
 

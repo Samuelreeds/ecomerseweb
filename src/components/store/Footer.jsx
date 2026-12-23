@@ -20,7 +20,7 @@ export default function Footer() {
 
   // Social links (admin: Social links). An empty URL hides the icon.
   const socials = [
-    { name: 'Instagram', icon: Instagram, url: setting('social.instagram', settings?.social_instagram) || 'https://www.instagram.com/noirmtd/' },
+    { name: 'Instagram', icon: Instagram, url: setting('social.instagram') },
     { name: 'Facebook', icon: Facebook, url: setting('social.facebook') },
     { name: 'Telegram', icon: Send, url: setting('social.telegram') },
     { name: 'TikTok', icon: TikTokIcon, url: setting('social.tiktok') },
@@ -86,6 +86,7 @@ export default function Footer() {
           <ul className="space-y-4 text-sm text-slate-300">
             <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង", "footer.about")}</Link></li>
             <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង", "footer.contact")}</Link></li>
+            <li><Link to="/wholesale" className="hover:text-white transition-colors">{t("Wholesale", "ការលក់ដុំ", "footer.wholesale")}</Link></li>
             {/* Syncing Contact Details */}
             <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
             <li className="font-mono text-xs text-slate-400">{email}</li>

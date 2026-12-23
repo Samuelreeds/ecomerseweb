@@ -177,9 +177,9 @@ export default function ProductDetail() {
     return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។", "product.product_not_found")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ", "product.return_to_shop")}</Link></div>;
   }
 
-  const trust1 = t(storeSettings?.product_trust_1 || "", undefined, "product.trust_1");
-  const trust2 = t(storeSettings?.product_trust_2 || "", undefined, "product.trust_2");
-  const trust3 = t(storeSettings?.product_trust_3 || "Authenticated & quality assured", storeSettings?.product_trust_3 ? undefined : "ធានាគុណភាពពិតប្រាកដ", "product.trust_3");
+  const trust1 = t("", undefined, "product.trust_1");
+  const trust2 = t("", undefined, "product.trust_2");
+  const trust3 = t("Authenticated & quality assured", "ធានាគុណភាពពិតប្រាកដ", "product.trust_3");
 
   const liked = isInWishlist(product.id);
   const soldOut = stockAvailable <= 0;
@@ -345,7 +345,7 @@ export default function ProductDetail() {
           {/* TASK 4: Editable Trust Badges */}
           <div className="mt-8 space-y-3 border-t hairline pt-6">
             {/* Shipping / returns lines only show when set in admin (no invented policy fallbacks). */}
-            {/* Admin: Product page → trust lines (falls back to store settings product_trust_1..3). Empty lines are hidden. */}
+            {/* Admin: Storefront Content → All settings → Product page (trust lines). Empty lines are hidden. */}
             {trust1 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Truck size={16} /> {trust1}</div>}
             {trust2 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><RotateCcw size={16} /> {trust2}</div>}
             {trust3 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Shield size={16} /> {trust3}</div>}

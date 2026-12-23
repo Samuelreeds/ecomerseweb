@@ -88,7 +88,7 @@ export const CONTENT_SETTINGS = {
   "announcement.link": { section: "Announcement bar", label: "Announcement link (optional)", type: "url", en: "" },
 
   // ---- Social links (footer). Empty hides the icon. ----
-  "social.instagram": { section: "Social links", label: "Instagram URL", type: "url", en: "", help: "Empty: falls back to store settings → social_instagram." },
+  "social.instagram": { section: "Social links", label: "Instagram URL", type: "url", en: "" },
   "social.facebook": { section: "Social links", label: "Facebook URL", type: "url", en: "https://www.facebook.com/profile.php?id=61592560277118" },
   "social.telegram": { section: "Social links", label: "Telegram URL", type: "url", en: "https://t.me/jyongwang" },
   "social.tiktok": { section: "Social links", label: "TikTok URL", type: "url", en: "" },
@@ -101,7 +101,7 @@ export const CONTENT_SETTINGS = {
   },
   "home.hero.enabled": { section: "Homepage", label: "Show hero slider", type: "boolean", en: true },
   "home.hero.interval_seconds": { section: "Homepage", label: "Slider: seconds per slide", type: "number", en: 5 },
-  "home.hero.button_link": { section: "Homepage", label: "Hero button link (when the slide has none)", type: "url", en: "/shop", help: "Empty: falls back to store settings → hero_button_link." },
+  "home.hero.button_link": { section: "Homepage", label: "Hero button link (when the slide has none)", type: "url", en: "/shop" },
   "home.marquee.enabled": { section: "Homepage", label: "Show scrolling text strip", type: "boolean", en: true },
   "home.marquee.words": { section: "Homepage", label: "Scrolling text strip (one item per line)", type: "list", translatable: true, en: "NOIR MTD\nBeauty\nSkincare\nOfficial Store", km: "NOIR MTD\nសម្ផស្ស\nថែរក្សាស្បែក\nហាងផ្លូវការ" },
   "home.featured.enabled": { section: "Homepage", label: "Show Featured products", type: "boolean", en: true },
@@ -110,18 +110,18 @@ export const CONTENT_SETTINGS = {
   "home.new_arrivals.enabled": { section: "Homepage", label: "Show New Arrivals", type: "boolean", en: true },
   "home.new_arrivals.limit": { section: "Homepage", label: "New Arrivals: number of products", type: "number", en: 6 },
   "home.promo.enabled": { section: "Homepage", label: "Show promo banner", type: "boolean", en: true },
-  "home.promo.image": { section: "Homepage", label: "Promo banner image", type: "image", en: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=2000&auto=format&fit=crop", help: "Empty: falls back to store settings → promo_image." },
-  "home.promo.button_link": { section: "Homepage", label: "Promo button link", type: "url", en: "/shop", help: "Empty: falls back to store settings → promo_button_link." },
+  "home.promo.image": { section: "Homepage", label: "Promo banner image", type: "image", en: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=2000&auto=format&fit=crop" },
+  "home.promo.button_link": { section: "Homepage", label: "Promo button link", type: "url", en: "/shop" },
   "home.best_sellers.enabled": { section: "Homepage", label: "Show Best Sellers", type: "boolean", en: true },
   "home.best_sellers.limit": { section: "Homepage", label: "Best Sellers: number of products", type: "number", en: 6 },
   "home.ad_popup.delay_seconds": { section: "Homepage", label: "Ad popup: delay before it opens (seconds)", type: "number", en: 2 },
 
   // ---- About page ----
-  "about.image": { section: "About page", label: "Hero image", type: "image", en: "", help: "Empty: falls back to store settings → about_image." },
+  "about.image": { section: "About page", label: "Hero image", type: "image", en: "" },
   "about.principles.enabled": { section: "About page", label: "Show Principles section", type: "boolean", en: true },
   "about.archive.enabled": { section: "About page", label: "Show Events archive", type: "boolean", en: true },
   "about.cta.enabled": { section: "About page", label: "Show closing call-to-action", type: "boolean", en: true },
-  "about.cta.button_link": { section: "About page", label: "Call-to-action link", type: "url", en: "/shop", help: "Empty: falls back to store settings → about_cta_button_link." },
+  "about.cta.button_link": { section: "About page", label: "Call-to-action link", type: "url", en: "/shop" },
 
   // ---- Footer ----
   "footer.newsletter.enabled": { section: "Footer", label: "Show newsletter block", type: "boolean", en: true },

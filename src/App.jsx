@@ -27,6 +27,7 @@ const About = lazy(() => import('@/pages/About'));
 const Contact = lazy(() => import('@/pages/Contact'));
 const Wishlist = lazy(() => import('@/pages/Wishlist'));
 const Legal = lazy(() => import('@/pages/Legal'));
+const Wholesale = lazy(() => import('@/pages/Wholesale'));
 
 const AccountProfile = lazy(() => import('@/pages/account/Profile'));
 const AccountOrders = lazy(() => import('@/pages/account/Orders'));
@@ -71,6 +72,7 @@ export default function App() {
                       <Route path="/contact" element={<Contact />} />
                       {/* Legal pages share the store header/footer */}
                       <Route path="/legal" element={<Legal />} />
+                      <Route path="/wholesale" element={<Wholesale />} />
                     </Route>
 
                     {/* Secure Customer Account Area */}

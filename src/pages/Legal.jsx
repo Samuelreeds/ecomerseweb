@@ -4,7 +4,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { useLocalization } from "@/lib/localization-context";
-import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { useStoreSettings, checkoutRules } from "@/hooks/useStoreSettings";
 import SmartLink from "@/components/store/SmartLink";
 
 const TABS = ["terms", "privacy", "shipping", "returns"];
@@ -37,8 +37,8 @@ export default function Legal() {
 
   // Shipping fees in the policy text always match checkout (store_settings).
   const vars = {
-    shipping_pp: formatPrice(settings?.shipping_pp_price ?? 1.5),
-    shipping_province: formatPrice(settings?.shipping_province_price ?? 2.5),
+    shipping_pp: formatPrice(checkoutRules(settings).shippingPP),
+    shipping_province: formatPrice(checkoutRules(settings).shippingProvince),
   };
   const bodyFor = (id) => String(setting(`legal.${id}.body`) || "").replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
   const [activeTab, setActiveTab] = useState("terms");

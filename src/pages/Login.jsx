@@ -32,6 +32,10 @@ export default function Login() {
   // CHECK ROUTE (Used for UI styling, but not for post-login routing anymore)
   const isAdminRoute = window.location.pathname.startsWith('/admin');
   
+  // Where to go after signing in: ?next=/some/path (same-site paths only), else home
+  const nextParam = new URLSearchParams(window.location.search).get('next') || '';
+  const afterLogin = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
+
   // Refs for Telegram widget
   const telegramWrapperRef = useRef(null);
   const isTelegramInjected = useRef(false);
@@ -52,7 +56,7 @@ export default function Login() {
       if (ADMIN_EMAILS.includes(userEmail)) {
         window.location.href = "/admin";
       } else {
-        window.location.href = "/";
+        window.location.href = afterLogin;
       }
       
     } catch (/** @type {any} */ err) {
@@ -86,7 +90,7 @@ export default function Login() {
       if (ADMIN_EMAILS.includes(userEmail)) {
         window.location.href = "/admin";
       } else {
-        window.location.href = "/";
+        window.location.href = afterLogin;
       }
       
     } catch (err) {

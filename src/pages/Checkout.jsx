@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { Image as BaseImage } from "@/components/ui/image";
 import { trackEvent, getSalesChannel } from "@/lib/analytics";
 import { captureError } from "@/lib/error-monitor";
+import { useStoreSettings, checkoutRules } from "@/hooks/useStoreSettings";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -61,31 +62,11 @@ export default function Checkout() {
     return () => window.removeEventListener("keydown", onKey);
   }, [showQRPopup, uploading]);
 
-  const [storeSettings, setStoreSettings] = useState({
-    shipping_pp_price: 1.50,
-    shipping_province_price: 2.50,
-    enable_tax: false,
-    tax_rate: 0,
-    require_telegram_checkout: false
-  });
+  // Shipping, tax and the Telegram rule; refetched on every visit so the amounts are current
+  const { settings } = useStoreSettings({ fresh: true });
+  const rules = checkoutRules(settings);
 
   useEffect(() => {
-    supabase.from('store_settings')
-      .select('shipping_pp_price, shipping_province_price, enable_tax, tax_rate, require_telegram_checkout')
-      .eq('id', 1)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setStoreSettings({
-            shipping_pp_price: data.shipping_pp_price ?? 1.50,
-            shipping_province_price: data.shipping_province_price ?? 2.50,
-            enable_tax: !!data.enable_tax,
-            tax_rate: data.tax_rate ?? 0,
-            require_telegram_checkout: !!data.require_telegram_checkout
-          });
-        }
-      });
-    
     // --- ANALYTICS: BEGIN CHECKOUT ---
     if (items.length > 0 && !done) {
       trackEvent('begin_checkout', { value: totals.subtotal });
@@ -109,12 +90,12 @@ export default function Checkout() {
 
   const activeShippingFee = form.province 
     ? (form.province.trim().toLowerCase() === "phnom penh" 
-        ? storeSettings.shipping_pp_price 
-        : storeSettings.shipping_province_price) 
+        ? rules.shippingPP 
+        : rules.shippingProvince) 
     : 0; 
   
-  const activeTaxAmount = storeSettings.enable_tax 
-    ? (totals.subtotal * (storeSettings.tax_rate / 100))
+  const activeTaxAmount = rules.enableTax 
+    ? (totals.subtotal * (rules.taxRate / 100))
     : 0;
 
   const activeTotal = totals.subtotal + activeShippingFee + activeTaxAmount;
@@ -142,7 +123,7 @@ export default function Checkout() {
                                 user?.user_metadata?.telegram_id || 
                                 user?.email?.includes('telegram');
 
-    if (storeSettings.require_telegram_checkout && (!user || !isTelegramConnected)) {
+    if (rules.requireTelegram && (!user || !isTelegramConnected)) {
       setShowAuthModal(true); 
       return;
     }
@@ -415,9 +396,9 @@ export default function Checkout() {
                 <span className="font-mono text-foreground">{formatPrice(activeShippingFee)}</span>
               </div>
               
-              {storeSettings.enable_tax && (
+              {rules.enableTax && (
                 <div className="flex justify-between label-mono text-muted-foreground">
-                  <span>{t("Tax", "ពន្ធ", "checkout.tax")} ({storeSettings.tax_rate}%)</span>
+                  <span>{t("Tax", "ពន្ធ", "checkout.tax")} ({rules.taxRate}%)</span>
                   <span className="font-mono text-foreground">{formatPrice(activeTaxAmount)}</span>
                 </div>
               )}

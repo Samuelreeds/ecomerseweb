@@ -80,12 +80,34 @@ the editor needs new features; this one is only a reference.
 
 ## Older `store_settings` fields
 
-The hero, promo, About, trust-badge and Instagram fields that the portal edits today in
-`store_settings` still work: for those keys the storefront uses
-`site_content` value → `store_settings` column → built-in default.
-Once the portal edits them through `site_content`, run the import script and remove the old fields from the portal's settings page.
-Shipping fees, tax, contact details, the ad popup switch and Telegram-only checkout stay
-in `store_settings`.
+The hero, promo, About, trust-badge and Instagram text used to be edited in `store_settings`.
+It was copied into `site_content` (`site_content_import_store_settings.sql`), the admin portal's
+Web Setup page no longer edits it, and the storefront no longer reads those columns: an empty
+`site_content` value now means the built-in default. The old columns can be dropped later.
+Shipping fees, tax, contact details (email, phone, address), the ad popup switch and
+Telegram-only checkout stay in `store_settings`; the Storefront Content page edits the
+contact details there directly. The `genders` column (old "Store Filters") is not read by the
+storefront and is no longer edited.
+
+## Where things are edited in the admin portal (Web Setting)
+
+| Menu item | What it edits |
+|---|---|
+| Storefront Content | `site_content` texts, pictures and switches; contact details; the About page's past events (`events` table) |
+| Homepage Slider | `sliders` table |
+| Popup Advertisement | `advertisements` table, the popup on/off switch (`store_settings.ad_modal_enabled`) and its delay (`home.ad_popup.delay_seconds`) |
+| Shipping & Checkout | shipping fees, tax and Telegram-only checkout (`store_settings`) |
+
+Checkout and the shipping policy page read these through `useStoreSettings` / `checkoutRules`
+(`src/hooks/useStoreSettings.js`), which also holds the default fees ($1.50 Phnom Penh,
+$2.50 provinces) used when a value is missing.
+
+## Wholesale page
+
+`/wholesale` (linked from the footer) is where customers apply for a wholesale (B2B) account. It
+replaces the "Business Account" box that used to be on the account Profile page. Applications
+create a `b2b_companies` row and link it to the customer's profile; staff approve them in the
+admin portal under B2B Portal → Companies. Its texts are the `wholesale.*` keys.
 
 ## When the storefront adds new text
 
