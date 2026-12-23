@@ -12,13 +12,14 @@ import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pric
 import { useCategories } from "@/hooks/useCategories";
 
 
+// Labels are edited in the admin portal (Shop page → sort_*); see sortLabel() in the component.
 const SORTS = [
-  { value: "newest", label: "Newest", labelKh: "ថ្មីបំផុត" },
-  { value: "popular", label: "Popular", labelKh: "ពេញនិយម" },
-  { value: "price_asc", label: "Lowest Price", labelKh: "តម្លៃទាបបំផុត" },
-  { value: "price_desc", label: "Highest Price", labelKh: "តម្លៃខ្ពស់បំផុត" },
-  { value: "name_asc", label: "Name A-Z", labelKh: "ឈ្មោះ A-Z" },
-  { value: "name_desc", label: "Name Z-A", labelKh: "ឈ្មោះ Z-A" },
+  { value: "newest" },
+  { value: "popular" },
+  { value: "price_asc" },
+  { value: "price_desc" },
+  { value: "name_asc" },
+  { value: "name_desc" },
 ];
 
 const norm = (/** @type {any} */ v) => String(v ?? "").trim().toLowerCase();
@@ -43,9 +44,10 @@ const CheckRow = (/** @type {any} */ { active, onClick, label }) => (
 );
 
 export default function Shop() {
+  const { t, currency, exchangeRate } = /** @type {any} */ (useLocalization());
   useSEO({
-    title: "Shop The Collection",
-    description: "Browse our complete catalog of premium skincare and beauty products.",
+    title: t("Shop The Collection", "ទិញទំនិញ", "shop.seo_title"),
+    description: t("Browse our complete catalog of premium skincare and beauty products.", "ស្វែងរកផលិតផលថែរក្សាស្បែក និងសម្ផស្សទាំងអស់របស់យើង។", "shop.seo_description"),
     canonicalUrl: `${window.location.origin}/shop`,
     breadcrumbSchema: {
       "@context": "https://schema.org",
@@ -58,7 +60,14 @@ export default function Shop() {
   });
 
   const [params, setParams] = useSearchParams();
-  const { t, currency, exchangeRate } = /** @type {any} */ (useLocalization());
+  const sortLabel = (/** @type {string} */ value) => ({
+    newest: t("Newest", "ថ្មីបំផុត", "shop.sort_newest"),
+    popular: t("Popular", "ពេញនិយម", "shop.sort_popular"),
+    price_asc: t("Lowest Price", "តម្លៃទាបបំផុត", "shop.sort_price_low"),
+    price_desc: t("Highest Price", "តម្លៃខ្ពស់បំផុត", "shop.sort_price_high"),
+    name_asc: t("Name A-Z", "ឈ្មោះ A-Z", "shop.sort_name_az"),
+    name_desc: t("Name Z-A", "ឈ្មោះ Z-A", "shop.sort_name_za"),
+  })[value];
   // Prices are stored in USD; the price filter inputs use the currency the shopper selected.
   const rate = currency === "KHR" ? (exchangeRate || 1) : 1;
   const toDisplay = (/** @type {number|null} */ usd) => (usd == null ? "" : String(Math.round(usd * rate * 100) / 100));
@@ -202,15 +211,15 @@ export default function Shop() {
     ? categories.find((/** @type {any} */ c) => norm(catKey(c)) === norm(filters.category[0]))
     : null;
   const heading = filters.q
-    ? t(`Results for "${filters.q}"`, `លទ្ធផលសម្រាប់ "${filters.q}"`)
+    ? t('Results for "{query}"', 'លទ្ធផលសម្រាប់ "{query}"', "shop.results_for", { query: filters.q })
     : filters.category.length === 1
       ? (selectedCategory ? t(catKey(selectedCategory), selectedCategory.name_khmer) : filters.category[0])
-      : t("Shop.", "ទិញទំនិញ.");
+      : t("Shop.", "ទិញទំនិញ.", "shop.shop");
 
   // Removable chips for filters that have no checkbox in the panel (arrive via links / search).
   const quickChips = [
-    filters.filter === "new" && { key: "filter", label: t("New Arrivals", "ផលិតផលថ្មី") },
-    filters.filter === "best" && { key: "filter", label: t("Best Sellers", "លក់ដាច់បំផុត") },
+    filters.filter === "new" && { key: "filter", label: t("New Arrivals", "ផលិតផលថ្មី", "shop.new_arrivals") },
+    filters.filter === "best" && { key: "filter", label: t("Best Sellers", "លក់ដាច់បំផុត", "shop.best_sellers") },
     filters.q && { key: "q", label: `“${filters.q}”` },
   ].filter(Boolean);
 
@@ -218,14 +227,14 @@ export default function Shop() {
   const filterPanel = (
     <div>
       {categories.length > 0 && (
-        <FilterSection title={t("Category", "ប្រភេទ")}>
+        <FilterSection title={t("Category", "ប្រភេទ", "shop.category")}>
           {categories.map((/** @type {any} */ c) => (
             <CheckRow key={c.id} active={filters.category.some((v) => v === c.id || norm(v) === norm(catKey(c)))} onClick={() => toggleMulti("category", catKey(c))} label={t(catKey(c), c.name_khmer || catKey(c))} />
           ))}
         </FilterSection>
       )}
       {colors.length > 0 && (
-        <FilterSection title={t("Color", "ពណ៌")}>
+        <FilterSection title={t("Color", "ពណ៌", "shop.color")}>
           <div className="flex flex-wrap gap-2">
             {colors.map((/** @type {any} */ c) => (
               <button key={c.id || c.name} onClick={() => toggleMulti("color", c.name)} className={`px-3 py-1.5 border hairline label-mono text-[10px] ${filters.color.includes(c.name) ? "bg-foreground text-background" : ""}`}>{t(c.name, c.name_khmer || c.name)}</button>
@@ -234,7 +243,7 @@ export default function Shop() {
         </FilterSection>
       )}
       {sizes.length > 0 && (
-        <FilterSection title={t("Size", "ទំហំ")}>
+        <FilterSection title={t("Size", "ទំហំ", "shop.size")}>
           <div className="flex flex-wrap gap-2">
             {sizes.map((/** @type {any} */ s) => (
               <button key={s.id || s.name} onClick={() => toggleMulti("size", s.name)} className={`px-3 py-1.5 border hairline label-mono text-[10px] ${filters.size.includes(s.name) ? "bg-foreground text-background" : ""}`}>{s.name}</button>
@@ -242,19 +251,19 @@ export default function Shop() {
           </div>
         </FilterSection>
       )}
-      <FilterSection title={t("Price Range", "ជួរតម្លៃ")}>
+      <FilterSection title={t("Price Range", "ជួរតម្លៃ", "shop.price_range")}>
         <div className="flex items-center gap-2">
-          <input key={`min-${currency}-${filters.minPrice ?? ""}`} type="number" min="0" aria-label={t("Minimum price", "តម្លៃអប្បបរមា")} placeholder={`${t("Min", "អប្បបរមា")} (${currency === "KHR" ? "៛" : "$"})`} defaultValue={toDisplay(filters.minPrice)} onBlur={(e) => setSingle("minPrice", toUsd(e.target.value))} className="w-full border hairline px-3 py-2 font-mono text-xs outline-none bg-background" />
+          <input key={`min-${currency}-${filters.minPrice ?? ""}`} type="number" min="0" aria-label={t("Minimum price", "តម្លៃអប្បបរមា", "shop.minimum_price")} placeholder={`${t("Min", "អប្បបរមា", "shop.min")} (${currency === "KHR" ? "៛" : "$"})`} defaultValue={toDisplay(filters.minPrice)} onBlur={(e) => setSingle("minPrice", toUsd(e.target.value))} className="w-full border hairline px-3 py-2 font-mono text-xs outline-none bg-background" />
           <span className="text-muted-foreground">—</span>
-          <input key={`max-${currency}-${filters.maxPrice ?? ""}`} type="number" min="0" aria-label={t("Maximum price", "តម្លៃអតិបរមា")} placeholder={`${t("Max", "អតិបរមា")} (${currency === "KHR" ? "៛" : "$"})`} defaultValue={toDisplay(filters.maxPrice)} onBlur={(e) => setSingle("maxPrice", toUsd(e.target.value))} className="w-full border hairline px-3 py-2 font-mono text-xs outline-none bg-background" />
+          <input key={`max-${currency}-${filters.maxPrice ?? ""}`} type="number" min="0" aria-label={t("Maximum price", "តម្លៃអតិបរមា", "shop.maximum_price")} placeholder={`${t("Max", "អតិបរមា", "shop.max")} (${currency === "KHR" ? "៛" : "$"})`} defaultValue={toDisplay(filters.maxPrice)} onBlur={(e) => setSingle("maxPrice", toUsd(e.target.value))} className="w-full border hairline px-3 py-2 font-mono text-xs outline-none bg-background" />
         </div>
       </FilterSection>
-      <FilterSection title={t("Offers", "ការផ្តល់ជូន")}>
-        <CheckRow active={filters.discount} onClick={() => setSingle("discount", filters.discount ? "" : "1")} label={t("On Sale Only", "កំពុងបញ្ចុះតម្លៃប៉ុណ្ណោះ")} />
+      <FilterSection title={t("Offers", "ការផ្តល់ជូន", "shop.offers")}>
+        <CheckRow active={filters.discount} onClick={() => setSingle("discount", filters.discount ? "" : "1")} label={t("On Sale Only", "កំពុងបញ្ចុះតម្លៃប៉ុណ្ណោះ", "shop.on_sale_only")} />
       </FilterSection>
       {activeCount > 0 && (
         <button onClick={clearAll} className="label-mono text-muted-foreground hover:text-foreground mt-4 underline underline-offset-4">
-          {t("Clear all filters", "លុបចោលតម្រងទាំងអស់")}
+          {t("Clear all filters", "លុបចោលតម្រងទាំងអស់", "shop.clear_all_filters")}
         </button>
       )}
     </div>
@@ -263,11 +272,11 @@ export default function Shop() {
     <div className="bg-background min-h-screen">
       <div className="border-b hairline">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-10 md:py-14">
-          <p className="label-mono text-muted-foreground mb-3">— {t("The Collection", "បណ្តុំផលិតផល")}</p>
+          <p className="label-mono text-muted-foreground mb-3">— {t("The Collection", "បណ្តុំផលិតផល", "shop.the_collection")}</p>
           <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em] break-words">{heading}</h1>
           <p className="text-muted-foreground mt-3 text-sm">
-            {filtered.length} {t("products", "ផលិតផល")}
-            {activeCount > 0 ? ` · ${activeCount} ${t("filters active", "តម្រងសកម្ម")}` : ""}
+            {t("{count} products", "ផលិតផល {count}", "shop.product_count", { count: filtered.length })}
+            {activeCount > 0 ? ` · ${t("{count} filters active", "តម្រងសកម្ម {count}", "shop.filters_active_count", { count: activeCount })}` : ""}
           </p>
           {(quickChips.length > 0 || activeCount > 0) && (
             <div className="flex flex-wrap items-center gap-2 mt-4">
@@ -276,14 +285,14 @@ export default function Shop() {
                   key={chip.key}
                   onClick={() => setSingle(chip.key, "")}
                   className="inline-flex items-center gap-1.5 border hairline px-3 py-1.5 label-mono text-[10px] hover:bg-foreground hover:text-background transition-colors"
-                  aria-label={`${t("Remove filter", "ដកតម្រងចេញ")}: ${chip.label}`}
+                  aria-label={`${t("Remove filter", "ដកតម្រងចេញ", "shop.remove_filter")}: ${chip.label}`}
                 >
                   {chip.label} <X size={11} />
                 </button>
               ))}
               {activeCount > 0 && (
                 <button onClick={clearAll} className="label-mono text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-4">
-                  {t("Clear all", "លុបទាំងអស់")}
+                  {t("Clear all", "លុបទាំងអស់", "shop.clear_all")}
                 </button>
               )}
             </div>
@@ -299,14 +308,14 @@ export default function Shop() {
         <div>
           <div className="flex items-center justify-between mb-8 pb-4 border-b hairline">
             <button onClick={() => setFilterOpen(true)} className="flex items-center gap-2 label-mono md:hidden">
-              <SlidersHorizontal size={14} /> {t("Filters", "តម្រង")} {activeCount > 0 && `(${activeCount})`}
+              <SlidersHorizontal size={14} /> {t("Filters", "តម្រង", "shop.filters")} {activeCount > 0 && `(${activeCount})`}
             </button>
             <span className="hidden md:block label-mono text-muted-foreground">
-              {t("Showing", "បង្ហាញ")} {paged.length} {t("of", "នៃ")} {filtered.length}
+              {t("Showing {shown} of {total}", "បង្ហាញ {shown} នៃ {total}", "shop.showing_count", { shown: paged.length, total: filtered.length })}
             </span>
             <div className="relative">
               <select value={sort} onChange={(e) => setSingle("sort", e.target.value)} className="appearance-none border hairline pl-3 pr-9 py-2 label-mono bg-background outline-none cursor-pointer">
-                {SORTS.map((s) => <option key={s.value} value={s.value}>{t(s.label, s.labelKh)}</option>)}
+                {SORTS.map((s) => <option key={s.value} value={s.value}>{sortLabel(s.value)}</option>)}
               </select>
               <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
@@ -318,9 +327,9 @@ export default function Shop() {
             </div>
           ) : paged.length === 0 ? (
             <div className="py-24 text-center">
-              <p className="font-display text-3xl tracking-[-0.04em]">{t("No products found.", "រកមិនឃើញផលិតផលទេ។")}</p>
-              <p className="text-muted-foreground mt-2 text-sm">{t("Adjust your filters to broaden the collection.", "កែសម្រួលតម្រងរបស់អ្នកដើម្បីពង្រីកការស្វែងរក។")}</p>
-              {activeCount > 0 && <button onClick={clearAll} className="label-mono underline underline-offset-4 mt-4">{t("Clear filters", "លុបចោលតម្រង")}</button>}
+              <p className="font-display text-3xl tracking-[-0.04em]">{t("No products found.", "រកមិនឃើញផលិតផលទេ។", "shop.no_products_found")}</p>
+              <p className="text-muted-foreground mt-2 text-sm">{t("Adjust your filters to broaden the collection.", "កែសម្រួលតម្រងរបស់អ្នកដើម្បីពង្រីកការស្វែងរក។", "shop.adjust_your_filters_to_broaden_the")}</p>
+              {activeCount > 0 && <button onClick={clearAll} className="label-mono underline underline-offset-4 mt-4">{t("Clear filters", "លុបចោលតម្រង", "shop.clear_filters")}</button>}
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-10">
@@ -335,7 +344,7 @@ export default function Shop() {
           {!loading && paged.length < filtered.length && (
             <div className="flex justify-center mt-14">
               <button onClick={() => setPage((p) => p + 1)} className="border hairline px-8 py-4 label-mono hover:bg-foreground hover:text-background transition-colors">
-                {t("Load More", "ផ្ទុកបន្ថែម")} ({filtered.length - paged.length})
+                {t("Load More", "ផ្ទុកបន្ថែម", "shop.load_more")} ({filtered.length - paged.length})
               </button>
             </div>
           )}
@@ -347,12 +356,12 @@ export default function Shop() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setFilterOpen(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-sm bg-background p-6 overflow-y-auto inertia-up border-r hairline">
             <div className="flex items-center justify-between mb-6">
-              <span className="font-display text-lg tracking-[-0.04em]">{t("Filters", "តម្រង")}</span>
+              <span className="font-display text-lg tracking-[-0.04em]">{t("Filters", "តម្រង", "shop.filters")}</span>
               <button onClick={() => setFilterOpen(false)}><X size={18} /></button>
             </div>
             {filterPanel}
             <button onClick={() => setFilterOpen(false)} className="w-full bg-foreground text-background py-4 label-mono mt-6">
-              {t("Show", "បង្ហាញ")} {filtered.length} {t("Results", "លទ្ធផល")}
+              {t("Show {count} Results", "បង្ហាញលទ្ធផល {count}", "shop.show_results_count", { count: filtered.length })}
             </button>
           </div>
         </div>

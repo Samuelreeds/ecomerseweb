@@ -24,16 +24,16 @@ export default function CartDrawer() {
         style={{ transitionTimingFunction: "cubic-bezier(0.16,1,0.3,1)" }}
       >
         <div className="flex items-center justify-between px-6 h-16 border-b hairline">
-          <span className="font-display text-sm tracking-[-0.04em] uppercase">{t("Your Bag", "កាបូបរបស់អ្នក")} ({totals.itemCount})</span>
-          <button onClick={closeDrawer} aria-label="Close cart"><X size={18} strokeWidth={1.5} /></button>
+          <span className="font-display text-sm tracking-[-0.04em] uppercase">{t("Your Bag", "កាបូបរបស់អ្នក", "cart.your_bag")} ({totals.itemCount})</span>
+          <button onClick={closeDrawer} aria-label={t("Close cart", "បិទកាបូប", "cart.close")}><X size={18} strokeWidth={1.5} /></button>
         </div>
 
         {items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-6">
-            <p className="font-display text-2xl tracking-[-0.04em]">{t("Your bag is empty.", "កាបូបរបស់អ្នកទទេរ។")}</p>
-            <p className="text-muted-foreground text-sm">{t("Add products to start your order.", "បន្ថែមផលិតផល ដើម្បីចាប់ផ្តើមការបញ្ជាទិញរបស់អ្នក។")}</p>
+            <p className="font-display text-2xl tracking-[-0.04em]">{t("Your bag is empty.", "កាបូបរបស់អ្នកទទេរ។", "cart.your_bag_is_empty")}</p>
+            <p className="text-muted-foreground text-sm">{t("Add products to start your order.", "បន្ថែមផលិតផល ដើម្បីចាប់ផ្តើមការបញ្ជាទិញរបស់អ្នក។", "cart.add_products_to_start_your_order")}</p>
             <Link to="/shop" onClick={closeDrawer} className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity">
-              {t("Explore the Collection", "ស្វែងរកផលិតផល")}
+              {t("Explore the Collection", "ស្វែងរកផលិតផល", "cart.explore_the_collection")}
             </Link>
           </div>
         ) : (
@@ -51,7 +51,7 @@ export default function CartDrawer() {
                       <div className="flex justify-between gap-2">
                         {/* Note: The cart currently stores the English name when added. To be perfectly bilingual, we would update the addItem function to store the DB object, but we will translate what we can here. */}
                         <h3 className="text-sm font-medium leading-snug">{item.name}</h3>
-                        <button onClick={() => removeItem(item.key)} className="text-muted-foreground hover:text-foreground shrink-0" aria-label="Remove">
+                        <button onClick={() => removeItem(item.key)} className="text-muted-foreground hover:text-foreground shrink-0" aria-label={t("Remove", "ដកចេញ", "cart.remove")}>
                           <X size={14} strokeWidth={1.5} />
                         </button>
                       </div>
@@ -62,18 +62,18 @@ export default function CartDrawer() {
                       )}
                       
                       {isMaxStockReached && (
-                        <p className="text-[10px] text-amber-600 font-medium mt-1">{t("Maximum stock reached", "ស្តុកអតិបរមាត្រូវបានឈានដល់")}</p>
+                        <p className="text-[10px] text-amber-600 font-medium mt-1">{t("Maximum stock reached", "ស្តុកអតិបរមាត្រូវបានឈានដល់", "cart.maximum_stock_reached")}</p>
                       )}
 
                       <div className="mt-auto flex items-center justify-between pt-3">
                         <div className="flex items-center border hairline">
-                          <button onClick={() => updateQty(item.key, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-muted" aria-label={t("Decrease", "បន្ថយ")}><Minus size={12} /></button>
+                          <button onClick={() => updateQty(item.key, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-muted" aria-label={t("Decrease", "បន្ថយ", "cart.decrease")}><Minus size={12} /></button>
                           <span className="px-3 font-mono text-xs">{item.quantity}</span>
                           <button
                             onClick={() => updateQty(item.key, item.quantity + 1)}
                             disabled={isMaxStockReached}
                             className="w-10 h-10 flex items-center justify-center hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
-                            aria-label={t("Increase", "បង្កើន")}
+                            aria-label={t("Increase", "បង្កើន", "cart.increase")}
                           >
                             <Plus size={12} />
                           </button>
@@ -88,17 +88,17 @@ export default function CartDrawer() {
 
             <div className="border-t hairline px-6 py-5 space-y-3">
               <div className="flex justify-between label-mono text-muted-foreground">
-                <span>{t("Subtotal", "សរុបរង")}</span><span className="font-mono text-foreground">{formatPrice(totals.subtotal)}</span>
+                <span>{t("Subtotal", "សរុបរង", "cart.subtotal")}</span><span className="font-mono text-foreground">{formatPrice(totals.subtotal)}</span>
               </div>
               <p className="label-mono text-muted-foreground text-[10px]">
-                {t("Shipping & tax calculated at checkout", "ថ្លៃដឹកជញ្ជូន និងពន្ធនឹងត្រូវគណនានៅពេលទូទាត់")}
+                {t("Shipping & tax calculated at checkout", "ថ្លៃដឹកជញ្ជូន និងពន្ធនឹងត្រូវគណនានៅពេលទូទាត់", "cart.shipping_and_tax_calculated_at_checkout")}
               </p>
               <Link
                 to="/checkout"
                 onClick={closeDrawer}
                 className="w-full mt-2 bg-foreground text-background flex items-center justify-center gap-2 py-4 label-mono hover:bg-foreground/85 transition-colors"
               >
-                {t("Proceed to Checkout", "បន្តទៅការទូទាត់")} <ArrowRight size={14} />
+                {t("Proceed to Checkout", "បន្តទៅការទូទាត់", "cart.proceed_to_checkout")} <ArrowRight size={14} />
               </Link>
             </div>
           </>

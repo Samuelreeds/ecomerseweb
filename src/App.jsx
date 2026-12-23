@@ -46,10 +46,11 @@ const PageLoader = () => (
 export default function App() {
   return (
     <AppErrorBoundary>
+      {/* Query client sits outside LocalizationProvider: admin-edited content (site_content) is loaded through it. */}
+      <QueryClientProvider client={queryClientInstance}>
       <LocalizationProvider>
         <AuthProvider>
           <NotificationProvider>
-            <QueryClientProvider client={queryClientInstance}>
               <Router>
                 <ScrollToTop />
                 <Suspense fallback={<PageLoader />}>
@@ -85,10 +86,10 @@ export default function App() {
                 </Suspense>
               </Router>
               <Toaster />
-            </QueryClientProvider>
           </NotificationProvider>
         </AuthProvider>
       </LocalizationProvider>
+      </QueryClientProvider>
     </AppErrorBoundary>
   );
 }

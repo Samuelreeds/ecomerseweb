@@ -108,7 +108,25 @@ const generateCreditNotePDF = (/** @type {any} */ order, /** @type {any} */ retu
 
 export default function AccountOrders() {
   const { user } = /** @type {any} */ (useOutletContext());
-  const { formatPrice, t = (k,d) => d } = /** @type {any} */ (useLocalization() || {}); 
+  const { formatPrice, t } = /** @type {any} */ (useLocalization());
+  // Order status values come from the database; their display text is editable (Customer account – Orders).
+  const statusLabel = (/** @type {string} */ status) => ({
+    "Unconfirmed": t("Unconfirmed", "មិនទាន់បញ្ជាក់", "account.orders.status_unconfirmed"),
+    "Picking": t("Picking", "កំពុងរៀបចំ", "account.orders.status_picking"),
+    "Packed": t("Packed", "បានវេចខ្ចប់", "account.orders.status_packed"),
+    "Shipped / Out for Delivery": t("Shipped / Out for Delivery", "កំពុងដឹកជញ្ជូន", "account.orders.status_shipped"),
+    "Delivered": t("Delivered", "បានដឹកដល់", "account.orders.status_delivered"),
+    "Failed Delivery": t("Failed Delivery", "ការដឹកជញ្ជូនបរាជ័យ", "account.orders.status_failed_delivery"),
+    "Cancelled": t("Cancelled", "បានលុបចោល", "account.orders.status_cancelled"),
+  })[status] || status;
+  const paymentLabel = (/** @type {string} */ status) => ({
+    "Unpaid": t("Unpaid", "មិនទាន់បង់", "account.orders.pay_unpaid"),
+    "Pending Verification": t("Pending Verification", "រង់ចាំការផ្ទៀងផ្ទាត់", "account.orders.pay_pending"),
+    "Paid": t("Paid", "បានបង់", "account.orders.pay_paid"),
+    "Failed": t("Failed", "បរាជ័យ", "account.orders.pay_failed"),
+    "Refunded": t("Refunded", "បានសងប្រាក់វិញ", "account.orders.pay_refunded"),
+    "Partially Refunded": t("Partially Refunded", "បានសងប្រាក់វិញមួយផ្នែក", "account.orders.pay_partially_refunded"),
+  })[status] || status;
   
   const [orders, setOrders] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
@@ -171,17 +189,17 @@ export default function AccountOrders() {
       if (updateError) throw updateError;
 
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, transaction_receipt_url: `receipts/${filePath}`, payment_status: 'Pending Verification' } : o));
-      toast({ title: t("Receipt uploaded successfully. We will verify your payment shortly.", "វិក័យប័ត្រត្រូវបានបញ្ចូលដោយជោគជ័យ។") });
+      toast({ title: t("Receipt uploaded successfully. We will verify your payment shortly.", "វិក័យប័ត្រត្រូវបានបញ្ចូលដោយជោគជ័យ។", "account.orders.receipt_uploaded_successfully_we_will_ve") });
     } catch (err) {
       console.error(err);
-      toast({ variant: "destructive", title: t("Upload failed.", "ការបញ្ចូលបរាជ័យ។") });
+      toast({ variant: "destructive", title: t("Upload failed.", "ការបញ្ចូលបរាជ័យ។", "account.orders.upload_failed") });
     } finally {
       setUploadingReceipt(null);
     }
   };
 
   const handleCancelOrder = async (/** @type {string} */ orderId) => {
-    if (!window.confirm(t("Are you sure you want to cancel this order? This action cannot be undone.", "តើអ្នកពិតជាចង់លុបចោលការបញ្ជាទិញនេះមែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។"))) return;
+    if (!window.confirm(t("Are you sure you want to cancel this order? This action cannot be undone.", "តើអ្នកពិតជាចង់លុបចោលការបញ្ជាទិញនេះមែនទេ? សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។", "account.orders.are_you_sure_you_want_to"))) return;
     
     setCancellingOrder(orderId);
     try {
@@ -191,7 +209,7 @@ export default function AccountOrders() {
       setOrders(prev => prev.map(o => o.id === orderId ? { ...o, fulfilment_status: 'Cancelled', commercial_status: 'Cancelled' } : o));
     } catch (err) {
       console.error(err);
-      toast({ variant: "destructive", title: t("Failed to cancel order. Please try again or contact support.", "ការលុបចោលបរាជ័យ។") });
+      toast({ variant: "destructive", title: t("Failed to cancel order. Please try again or contact support.", "ការលុបចោលបរាជ័យ។", "account.orders.failed_to_cancel_order_please_try") });
     } finally {
       setCancellingOrder(null);
     }
@@ -201,12 +219,12 @@ export default function AccountOrders() {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-2xl tracking-[-0.04em]">{t("Order History", "ប្រវត្តិការបញ្ជាទិញ")}</h2>
+      <h2 className="font-display text-2xl tracking-[-0.04em]">{t("Order History", "ប្រវត្តិការបញ្ជាទិញ", "account.orders.order_history")}</h2>
 
       {orders.length === 0 ? (
         <div className="border hairline p-10 text-center">
-          <p className="text-sm text-muted-foreground mb-4">{t("You have no orders yet.", "អ្នកមិនទាន់មានការបញ្ជាទិញនៅឡើយទេ។")}</p>
-          <Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Explore the Collection", "ស្វែងរកផលិតផល")}</Link>
+          <p className="text-sm text-muted-foreground mb-4">{t("You have no orders yet.", "អ្នកមិនទាន់មានការបញ្ជាទិញនៅឡើយទេ។", "account.orders.you_have_no_orders_yet")}</p>
+          <Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Explore the Collection", "ស្វែងរកផលិតផល", "account.orders.explore_the_collection")}</Link>
         </div>
       ) : (
         <div className="border hairline divide-y hairline">
@@ -238,12 +256,12 @@ export default function AccountOrders() {
                       isFailed ? "bg-rose-100 text-rose-700" :
                       isCancelled ? "bg-red-100 text-red-700" : "bg-muted"
                     }`}>
-                      {t(o.fulfilment_status || "Unconfirmed", o.fulfilment_status)}
+                      {statusLabel(o.fulfilment_status || "Unconfirmed")}
                     </span>
                     <span className={`label-mono text-[8px] uppercase ${
                       isPaid ? 'text-emerald-600' : o.payment_status === 'Failed' ? 'text-rose-600' : 'text-amber-600'
                     }`}>
-                      {t(`Pay: ${o.payment_status || "Unpaid"}`, `Pay: ${o.payment_status || "Unpaid"}`)}
+                      {t("Pay: {status}", "ការបង់ប្រាក់៖ {status}", "account.orders.payment_status", { status: paymentLabel(o.payment_status || "Unpaid") })}
                     </span>
                   </div>
                   
@@ -257,7 +275,7 @@ export default function AccountOrders() {
                     {isCancelled ? (
                       <div className="flex flex-col items-center justify-center py-6 mb-10 bg-red-50/50 border border-red-100 rounded text-red-600">
                         <XCircle size={28} className="mb-2 opacity-80" />
-                        <p className="font-display font-bold uppercase tracking-wider text-sm">{t("Order Cancelled", "ការបញ្ជាទិញត្រូវបានលុបចោល")}</p>
+                        <p className="font-display font-bold uppercase tracking-wider text-sm">{t("Order Cancelled", "ការបញ្ជាទិញត្រូវបានលុបចោល", "account.orders.order_cancelled")}</p>
                       </div>
                     ) : (
                       <div className="flex w-full mb-10 overflow-x-auto pb-4 custom-scrollbar">
@@ -279,7 +297,7 @@ export default function AccountOrders() {
                                   <div className={`h-[2px] flex-1 ${idx === dynamicSteps.length - 1 ? "bg-transparent" : (idx < currentStepIndex ? "bg-foreground" : "bg-muted-foreground/20")}`} />
                                 </div>
                                 <span className={`absolute top-8 label-mono text-[9px] uppercase text-center max-w-[80px] leading-tight ${isCompleted ? (isErrorStep ? "text-rose-600 font-bold" : "text-foreground font-bold") : "text-muted-foreground"}`}>
-                                  {t(step, step)}
+                                  {statusLabel(step)}
                                 </span>
                               </div>
                             )
@@ -292,10 +310,10 @@ export default function AccountOrders() {
                       {/* Items Column */}
                       <div>
                         <div className="flex items-center justify-between border-b hairline pb-2 mb-4">
-                          <p className="label-mono text-muted-foreground text-[9px] uppercase">{t("Order Items", "មុខទំនិញ")}</p>
+                          <p className="label-mono text-muted-foreground text-[9px] uppercase">{t("Order Items", "មុខទំនិញ", "account.orders.order_items")}</p>
                           {o.invoice_number && (
                             <button onClick={() => generateInvoicePDF(o, formatPrice)} className="flex items-center gap-1.5 label-mono text-[9px] font-bold uppercase text-foreground hover:opacity-70 transition-opacity">
-                              <Download size={12} /> {t("Invoice", "វិក្កយបត្រ")}: {o.invoice_number}
+                              <Download size={12} /> {t("Invoice", "វិក្កយបត្រ", "account.orders.invoice")}: {o.invoice_number}
                             </button>
                           )}
                         </div>
@@ -318,12 +336,12 @@ export default function AccountOrders() {
                         {/* Credit Notes Output */}
                         {o.order_returns && o.order_returns.length > 0 && (
                           <div className="mt-6 pt-4 border-t hairline space-y-3">
-                            <p className="label-mono text-red-600 text-[9px] uppercase">{t("Processed Returns & Credit Notes", "ការបង្វិលសងប្រាក់")}</p>
+                            <p className="label-mono text-red-600 text-[9px] uppercase">{t("Processed Returns & Credit Notes", "ការបង្វិលសងប្រាក់", "account.orders.processed_returns_and_credit_notes")}</p>
                             {o.order_returns.map((/** @type {any} */ ret) => (
                               <div key={ret.id} className="flex justify-between items-center bg-red-50 border border-red-100 p-2 rounded">
                                 <div>
-                                  <p className="text-xs font-bold text-red-800">Return Processed</p>
-                                  <p className="text-[9px] text-red-600 uppercase">Qty: {ret.quantity}</p>
+                                  <p className="text-xs font-bold text-red-800">{t("Return Processed", "ការបង្វិលត្រូវបានដំណើរការ", "account.orders.return_processed")}</p>
+                                  <p className="text-[9px] text-red-600 uppercase">{t("Qty", "ចំនួន", "account.orders.qty")}: {ret.quantity}</p>
                                 </div>
                                 <button onClick={() => generateCreditNotePDF(o, ret, formatPrice)} className="text-[10px] font-bold uppercase flex items-center gap-1 bg-white text-red-700 border border-red-200 px-2 py-1 rounded shadow-sm hover:bg-red-50 transition-colors">
                                   <FileMinus size={12}/> CN: {ret.credit_note_number}
@@ -340,48 +358,50 @@ export default function AccountOrders() {
                         {needsReceipt ? (
                           <div className={`border p-4 rounded-md ${o.payment_status === 'Failed' ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'}`}>
                             <p className={`text-xs font-bold uppercase flex items-center gap-2 mb-1 ${o.payment_status === 'Failed' ? 'text-rose-800' : 'text-amber-800'}`}>
-                              <AlertCircle size={14} /> {o.payment_status === 'Failed' ? 'Verification Failed' : 'Action Required'}
+                              <AlertCircle size={14} /> {o.payment_status === 'Failed' ? t("Verification Failed", "ការផ្ទៀងផ្ទាត់បរាជ័យ", "account.orders.verification_failed") : t("Action Required", "តម្រូវឱ្យមានសកម្មភាព", "account.orders.action_required")}
                             </p>
                             <p className={`text-[10px] mb-3 ${o.payment_status === 'Failed' ? 'text-rose-700' : 'text-amber-700'}`}>
-                              {o.payment_status === 'Failed' ? "Your previous receipt was rejected. Please upload a valid KHQR payment receipt." : "Your order is on hold. Please upload your KHQR bank transfer receipt."}
+                              {o.payment_status === 'Failed'
+                                ? t("Your previous receipt was rejected. Please upload a valid KHQR payment receipt.", "បង្កាន់ដៃមុនរបស់អ្នកត្រូវបានបដិសេធ។ សូមបញ្ចូលបង្កាន់ដៃបង់ប្រាក់ KHQR ដែលត្រឹមត្រូវ។", "account.orders.receipt_rejected")
+                                : t("Your order is on hold. Please upload your KHQR bank transfer receipt.", "ការបញ្ជាទិញរបស់អ្នកកំពុងរង់ចាំ។ សូមបញ្ចូលបង្កាន់ដៃផ្ទេរប្រាក់ KHQR របស់អ្នក។", "account.orders.receipt_needed")}
                             </p>
                             <div className="relative">
                               <input type="file" accept="image/*" onChange={(e) => handleUploadReceipt(e, o.id)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={uploadingReceipt === o.id} />
                               <button disabled={uploadingReceipt === o.id} className={`w-full flex items-center justify-center gap-2 text-white text-[10px] uppercase font-bold py-2 rounded transition-colors disabled:opacity-50 ${o.payment_status === 'Failed' ? 'bg-rose-500 hover:bg-rose-600' : 'bg-amber-500 hover:bg-amber-600'}`}>
-                                <UploadCloud size={14} /> {uploadingReceipt === o.id ? 'Uploading...' : 'Upload Receipt Now'}
+                                <UploadCloud size={14} /> {uploadingReceipt === o.id ? t("Uploading...", "កំពុងបញ្ចូល...", "account.orders.uploading") : t("Upload Receipt Now", "បញ្ចូលបង្កាន់ដៃឥឡូវនេះ", "account.orders.upload_receipt")}
                               </button>
                             </div>
                           </div>
                         ) : (
                           <div className="bg-slate-50 border hairline p-4 rounded-md shadow-sm space-y-2">
-                            <p className="label-mono text-slate-500 text-[9px] mb-2 uppercase flex items-center gap-1.5"><CreditCard size={12}/> {t("Financial Summary", "សេចក្តីសង្ខេបហិរញ្ញវត្ថុ")}</p>
-                            <div className="flex justify-between text-sm"><span className="text-slate-500">{t("Invoice Total", "សរុប")}:</span><span className="font-bold text-slate-900">{formatPrice(o.total)}</span></div>
-                            <div className="flex justify-between text-sm text-emerald-700"><span className="font-medium">{t("Amount Paid", "ប្រាក់បានបង់")}:</span><span className="font-bold">{isPaid ? formatPrice(o.total) : formatPrice(0)}</span></div>
-                            <div className="flex justify-between text-sm text-rose-600 border-t hairline pt-2"><span className="font-medium">{t("Amount Due", "ប្រាក់ជំពាក់")}:</span><span className="font-bold">{isPaid ? formatPrice(0) : formatPrice(o.total)}</span></div>
+                            <p className="label-mono text-slate-500 text-[9px] mb-2 uppercase flex items-center gap-1.5"><CreditCard size={12}/> {t("Financial Summary", "សេចក្តីសង្ខេបហិរញ្ញវត្ថុ", "account.orders.financial_summary")}</p>
+                            <div className="flex justify-between text-sm"><span className="text-slate-500">{t("Invoice Total", "សរុប", "account.orders.invoice_total")}:</span><span className="font-bold text-slate-900">{formatPrice(o.total)}</span></div>
+                            <div className="flex justify-between text-sm text-emerald-700"><span className="font-medium">{t("Amount Paid", "ប្រាក់បានបង់", "account.orders.amount_paid")}:</span><span className="font-bold">{isPaid ? formatPrice(o.total) : formatPrice(0)}</span></div>
+                            <div className="flex justify-between text-sm text-rose-600 border-t hairline pt-2"><span className="font-medium">{t("Amount Due", "ប្រាក់ជំពាក់", "account.orders.amount_due")}:</span><span className="font-bold">{isPaid ? formatPrice(0) : formatPrice(o.total)}</span></div>
                           </div>
                         )}
 
                         {o.courier_name && (
                           <div className="bg-white border hairline p-4 rounded-md shadow-sm">
-                            <p className="label-mono text-slate-500 text-[9px] mb-2 uppercase flex items-center gap-1.5"><Truck size={12}/> {t("Shipment Details", "ព័ត៌មាននៃការដឹកជញ្ជូន")}</p>
+                            <p className="label-mono text-slate-500 text-[9px] mb-2 uppercase flex items-center gap-1.5"><Truck size={12}/> {t("Shipment Details", "ព័ត៌មាននៃការដឹកជញ្ជូន", "account.orders.shipment_details")}</p>
                             <div className="space-y-2">
-                              <div className="flex justify-between items-center"><span className="text-xs text-slate-500">{t("Courier", "ភ្នាក់ងារដឹកជញ្ជូន")}:</span><span className="text-sm font-semibold">{o.courier_name}</span></div>
-                              {o.tracking_number && <div className="flex justify-between items-center border-t border-slate-100 pt-2"><span className="text-xs text-slate-500">{t("Tracking No", "លេខតាមដាន")}:</span><span className="text-sm font-mono bg-slate-50 px-2 py-0.5 rounded">{o.tracking_number}</span></div>}
+                              <div className="flex justify-between items-center"><span className="text-xs text-slate-500">{t("Courier", "ភ្នាក់ងារដឹកជញ្ជូន", "account.orders.courier")}:</span><span className="text-sm font-semibold">{o.courier_name}</span></div>
+                              {o.tracking_number && <div className="flex justify-between items-center border-t border-slate-100 pt-2"><span className="text-xs text-slate-500">{t("Tracking No", "លេខតាមដាន", "account.orders.tracking_no")}:</span><span className="text-sm font-mono bg-slate-50 px-2 py-0.5 rounded">{o.tracking_number}</span></div>}
                             </div>
                           </div>
                         )}
 
                         {o.delivery_proof_url && (
                           <div>
-                            <p className="label-mono text-foreground text-[9px] mb-2 uppercase flex items-center gap-1.5"><Camera size={12}/> {t("Delivery Proof", "ភស្តុតាងនៃការដឹកជញ្ជូន")}</p>
+                            <p className="label-mono text-foreground text-[9px] mb-2 uppercase flex items-center gap-1.5"><Camera size={12}/> {t("Delivery Proof", "ភស្តុតាងនៃការដឹកជញ្ជូន", "account.orders.delivery_proof")}</p>
                             <a href={o.delivery_proof_url} target="_blank" rel="noreferrer" className="block border hairline p-1 bg-background hover:opacity-80 transition-opacity max-w-[200px]">
-                              <img src={o.delivery_proof_url} alt="Delivery Proof" className="w-full h-auto" />
+                              <img src={o.delivery_proof_url} alt={t("Delivery proof photo", "រូបថតភស្តុតាងការដឹកជញ្ជូន", "account.orders.delivery_proof_alt")} className="w-full h-auto" />
                             </a>
                           </div>
                         )}
 
                         <div>
-                          <p className="label-mono text-muted-foreground text-[9px] mb-2 uppercase">{t("Shipped to", "ដឹកជញ្ជូនទៅកាន់")}</p>
+                          <p className="label-mono text-muted-foreground text-[9px] mb-2 uppercase">{t("Shipped to", "ដឹកជញ្ជូនទៅកាន់", "account.orders.shipped_to")}</p>
                           <p className="text-sm font-mono text-foreground font-bold">
                             {o.shipping_address?.name} <span className="text-muted-foreground ml-2 font-normal">({o.shipping_address?.phone})</span>
                           </p>
@@ -398,10 +418,10 @@ export default function AccountOrders() {
                               className="w-full flex items-center justify-center gap-2 text-rose-600 border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[10px] uppercase font-bold py-2 rounded transition-colors disabled:opacity-50"
                             >
                               <XCircle size={14} />
-                              {cancellingOrder === o.id ? t("Cancelling...", "កំពុងលុបចោល...") : t("Cancel Order", "លុបចោលការបញ្ជាទិញ")}
+                              {cancellingOrder === o.id ? t("Cancelling...", "កំពុងលុបចោល...", "account.orders.cancelling") : t("Cancel Order", "លុបចោលការបញ្ជាទិញ", "account.orders.cancel_order")}
                             </button>
                             <p className="text-[9px] text-center text-muted-foreground mt-2 leading-tight">
-                              {t("You can only cancel orders that are unpaid and unconfirmed.", "អ្នកអាចលុបចោលបានតែការបញ្ជាទិញដែលមិនទាន់បានបង់ប្រាក់និងមិនទាន់បញ្ជាក់ប៉ុណ្ណោះ។")}
+                              {t("You can only cancel orders that are unpaid and unconfirmed.", "អ្នកអាចលុបចោលបានតែការបញ្ជាទិញដែលមិនទាន់បានបង់ប្រាក់និងមិនទាន់បញ្ជាក់ប៉ុណ្ណោះ។", "account.orders.you_can_only_cancel_orders_that")}
                             </p>
                           </div>
                         )}

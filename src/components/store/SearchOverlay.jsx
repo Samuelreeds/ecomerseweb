@@ -90,19 +90,19 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={t("Search products…", "ស្វែងរកផលិតផល…")}
-              aria-label={t("Search products", "ស្វែងរកផលិតផល")}
+              placeholder={t("Search products…", "ស្វែងរកផលិតផល…", "search.search_products")}
+              aria-label={t("Search products", "ស្វែងរកផលិតផល", "search.search_products_2")}
               className="flex-1 bg-transparent outline-none font-display text-2xl md:text-4xl tracking-[-0.04em] placeholder:text-muted-foreground/50"
             />
-            <button type="button" onClick={onClose} aria-label={t("Close search", "បិទការស្វែងរក")}><X size={20} strokeWidth={1.5} /></button>
+            <button type="button" onClick={onClose} aria-label={t("Close search", "បិទការស្វែងរក", "search.close_search")}><X size={20} strokeWidth={1.5} /></button>
           </form>
 
           {q.trim() && (
             <div className="py-6">
               {loading ? (
-                <p className="label-mono text-muted-foreground">{t("Searching…", "កំពុងស្វែងរក…")}</p>
+                <p className="label-mono text-muted-foreground">{t("Searching…", "កំពុងស្វែងរក…", "search.searching")}</p>
               ) : results.length === 0 ? (
-                <p className="label-mono text-muted-foreground">{t(`No products found for "${q}".`, `រកមិនឃើញផលិតផលសម្រាប់ "${q}" ទេ។`)}</p>
+                <p className="label-mono text-muted-foreground">{t('No products found for "{query}".', 'រកមិនឃើញផលិតផលសម្រាប់ "{query}" ទេ។', "search.no_results", { query: q })}</p>
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                   {results.map((/** @type {any} */ p) => (
@@ -129,7 +129,7 @@ export default function SearchOverlay(/** @type {{ open: boolean, onClose: () =>
                   onClick={seeAll}
                   className="mt-6 inline-flex items-center gap-2 label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity"
                 >
-                  {t("See all results", "មើលលទ្ធផលទាំងអស់")} <ArrowRight size={14} />
+                  {t("See all results", "មើលលទ្ធផលទាំងអស់", "search.see_all_results")} <ArrowRight size={14} />
                 </button>
               )}
             </div>

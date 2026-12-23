@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useLocalization } from '@/lib/localization-context';
 
 /**
  * @param {Object} params
@@ -19,6 +20,10 @@ export function useSEO({
   schema,
   breadcrumbSchema
 }) {
+  // Store name is editable in the admin portal (Store → Store name).
+  const { setting } = /** @type {any} */ (useLocalization());
+  const storeName = setting('store.name') || 'NOIR MTD';
+
   useEffect(() => {
     // FIXED: Changed HTMLElement[] to Element[] to match document.querySelector
     /** @type {Element[]} */
@@ -44,7 +49,7 @@ export function useSEO({
     };
 
     if (title) {
-      document.title = `${title} | NOIR MTD`;
+      document.title = `${title} | ${storeName}`;
       setMetaTag('property', 'og:title', title);
       setMetaTag('name', 'twitter:title', title);
     }
@@ -69,7 +74,7 @@ export function useSEO({
     
     setMetaTag('property', 'og:url', url);
     setMetaTag('property', 'og:type', ogType);
-    setMetaTag('property', 'og:site_name', 'NOIR MTD');
+    setMetaTag('property', 'og:site_name', storeName);
 
     if (ogImage) {
       setMetaTag('property', 'og:image', ogImage);
@@ -112,5 +117,5 @@ export function useSEO({
       if (script && document.head.contains(script)) script.remove();
       if (breadcrumbScript && document.head.contains(breadcrumbScript)) breadcrumbScript.remove();
     };
-  }, [title, description, canonicalUrl, ogType, ogImage, schema, breadcrumbSchema]);
+  }, [title, description, canonicalUrl, ogType, ogImage, schema, breadcrumbSchema, storeName]);
 }

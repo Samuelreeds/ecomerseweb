@@ -54,15 +54,15 @@ export default function ProductCard({ product, index = 0 }) {
 
         {/* translated badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-          {product.is_new && <span className="label-mono bg-background/90 px-2 py-1">{t("New", "ថ្មី")}</span>}
+          {product.is_new && <span className="label-mono bg-background/90 px-2 py-1">{t("New", "ថ្មី", "product_card.new")}</span>}
           {hasDiscount && <span className="label-mono bg-foreground text-background px-2 py-1">−{discountPct}%</span>}
-          {soldOut && <span className="label-mono bg-foreground text-background px-2 py-1">{t("Sold Out", "អស់ពីស្តុក")}</span>}
-          {lowStock && !soldOut && <span className="label-mono bg-background/90 px-2 py-1">{t("Low Stock", "ស្តុកជិតអស់")}</span>}
+          {soldOut && <span className="label-mono bg-foreground text-background px-2 py-1">{t("Sold Out", "អស់ពីស្តុក", "product_card.sold_out")}</span>}
+          {lowStock && !soldOut && <span className="label-mono bg-background/90 px-2 py-1">{t("Low Stock", "ស្តុកជិតអស់", "product_card.low_stock")}</span>}
         </div>
 
         <button
           onClick={(e) => { e.preventDefault(); toggleWishlist(product.id); }}
-          aria-label="Toggle wishlist"
+          aria-label={t("Toggle wishlist", "បន្ថែម/ដកចេញពីបញ្ជីប្រាថ្នា", "product_card.toggle_wishlist")}
           className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-background/90 hover:bg-background transition-colors"
         >
           <Heart size={14} strokeWidth={1.5} fill={liked ? "currentColor" : "none"} className={liked ? "text-foreground" : ""} />
@@ -93,12 +93,12 @@ export default function ProductCard({ product, index = 0 }) {
                   }}
                   className="w-full flex items-center justify-between gap-2 px-2.5 py-2 border hairline label-mono text-[10px] hover:bg-foreground hover:text-background transition-colors"
                 >
-                  <span className="truncate">{t("Quick Add", "បន្ថែមរហ័ស")}{formatVariantLabel(singleVariant) ? ` — ${formatVariantLabel(singleVariant)}` : ""}</span>
+                  <span className="truncate">{t("Quick Add", "បន្ថែមរហ័ស", "product_card.quick_add")}{formatVariantLabel(singleVariant) ? ` — ${formatVariantLabel(singleVariant)}` : ""}</span>
                   <Plus size={12} strokeWidth={1.5} className="shrink-0" />
                 </button>
               ) : (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="label-mono text-muted-foreground">{t("Choose Option", "ជ្រើសរើសជម្រើស")}</span>
+                  <span className="label-mono text-muted-foreground">{t("Choose Option", "ជ្រើសរើសជម្រើស", "product_card.choose_option")}</span>
                   <Plus size={12} strokeWidth={1.5} />
                 </div>
               )}

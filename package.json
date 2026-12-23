@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "sitemap": "node scripts/generate-sitemap.js",
+    "content:seed": "node scripts/generate-content-seed.js",
+    "content:check": "node scripts/generate-content-seed.js --check",
     "build": "npm run sitemap && vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",

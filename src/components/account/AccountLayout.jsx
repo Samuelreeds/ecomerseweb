@@ -3,11 +3,12 @@ import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import Spinner from "@/components/store/Spinner";
 import { User, ShoppingBag, MapPin, LogOut, Home } from "lucide-react";
+import { useLocalization } from "@/lib/localization-context";
 
 const NAV = [
-  { to: "/account", label: "Profile", icon: User, end: true },
-  { to: "/account/orders", label: "Orders", icon: ShoppingBag },
-  { to: "/account/addresses", label: "Addresses", icon: MapPin },
+  { id: "profile", to: "/account", icon: User, end: true },
+  { id: "orders", to: "/account/orders", icon: ShoppingBag },
+  { id: "addresses", to: "/account/addresses", icon: MapPin },
 ];
 
 export default function AccountLayout() {
@@ -15,6 +16,13 @@ export default function AccountLayout() {
   const location = useLocation();
   // 1. Hook directly into our global Auth Context
   const { user, isLoadingAuth, logout, checkUserAuth } = useAuth();
+  const { t } = /** @type {any} */ (useLocalization());
+  const navLabel = (/** @type {string} */ id) => ({
+    profile: t("Profile", "ប្រវត្តិរូប", "account.nav_profile"),
+    orders: t("Orders", "ការបញ្ជាទិញ", "account.nav_orders"),
+    addresses: t("Addresses", "អាសយដ្ឋាន", "account.nav_addresses"),
+  })[id];
+  const customer = t("Customer", "អតិថិជន", "account.customer");
 
   useEffect(() => {
     if (!isLoadingAuth && !user) {
@@ -35,11 +43,11 @@ export default function AccountLayout() {
   return (
     <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-8 md:py-14">
       <header className="mb-10">
-        <p className="label-mono text-muted-foreground mb-2">— Account</p>
+        <p className="label-mono text-muted-foreground mb-2">— {t("Account", "គណនី", "account.eyebrow")}</p>
         <h1 className="font-display text-4xl md:text-6xl tracking-[-0.04em] leading-none">
-          {user.full_name || user.email?.split("@")[0] || "Member"}.
+          {user.full_name || user.email?.split("@")[0] || t("Member", "សមាជិក", "account.member")}.
         </h1>
-        <p className="label-mono text-muted-foreground text-[10px] mt-3">{user.email} · {user.role || 'Customer'}</p>
+        <p className="label-mono text-muted-foreground text-[10px] mt-3">{user.email} · {user.role || customer}</p>
       </header>
 
       <div className="grid md:grid-cols-[200px_1fr] gap-8 md:gap-12">
@@ -51,7 +59,7 @@ export default function AccountLayout() {
               const Icon = item.icon;
               return (
                 <Link key={item.to} to={item.to} end={item.end} className={`flex items-center gap-3 px-3 py-2.5 label-mono text-[10px] whitespace-nowrap ${isActive(item) ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`}>
-                  <Icon size={15} strokeWidth={1.5} /> {item.label}
+                  <Icon size={15} strokeWidth={1.5} /> {navLabel(item.id)}
                 </Link>
               );
             })}
@@ -60,12 +68,12 @@ export default function AccountLayout() {
           {/* Action Buttons */}
           <div className="flex md:flex-col gap-1 md:mt-4 md:pt-4 md:border-t hairline w-full">
             <Link to="/" className="flex items-center gap-3 px-3 py-2.5 label-mono text-[10px] text-muted-foreground hover:text-foreground text-left whitespace-nowrap">
-              <Home size={15} strokeWidth={1.5} /> Return to Home
+              <Home size={15} strokeWidth={1.5} /> {t("Return to Home", "ត្រឡប់ទៅទំព័រដើម", "account.return_home")}
             </Link>
             
             {/* 2. Use the global logout function */}
             <button onClick={() => logout()} className="flex items-center gap-3 px-3 py-2.5 label-mono text-[10px] text-muted-foreground hover:text-foreground text-left whitespace-nowrap">
-              <LogOut size={15} strokeWidth={1.5} /> Sign Out
+              <LogOut size={15} strokeWidth={1.5} /> {t("Sign Out", "ចាកចេញ", "account.sign_out")}
             </button>
           </div>
 

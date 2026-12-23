@@ -7,6 +7,7 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import CartDrawer from "./CartDrawer";
 import SearchOverlay from "./SearchOverlay";
+import AnnouncementBar from "./AnnouncementBar";
 import { captureAttribution, trackEvent } from "@/lib/analytics";
 
 export default function StoreLayout() {
@@ -27,6 +28,7 @@ export default function StoreLayout() {
     <CartProvider>
       <div className="min-h-screen flex flex-col bg-background">
         <ScrollProgress />
+        <AnnouncementBar />
         <Navbar onOpenSearch={() => setSearchOpen(true)} />
         <main className="flex-1">
           <Outlet />

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React from "react";
-import { Link } from "react-router-dom";
+import { useSEO } from "@/hooks/useSEO";
 import { ArrowRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import Reveal from "@/components/store/Reveal";
@@ -8,9 +8,11 @@ import { supabase } from "@/lib/supabase";
 import { useQuery } from '@tanstack/react-query';
 import { useLocalization } from "@/lib/localization-context";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import SmartLink from "@/components/store/SmartLink";
 
 export default function About() {
-  const { t } = /** @type {any} */ (useLocalization());
+  const { t, setting } = /** @type {any} */ (useLocalization());
+  useSEO({ title: t("About", "អំពីយើង", "about.seo_title") });
   // Fetch dynamic content from store_settings
   const { settings, isLoading } = useStoreSettings();
 
@@ -30,30 +32,31 @@ export default function About() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Hero: admin content from store_settings. No template fallbacks for brand story or image.
-  const heading = settings?.about_heading || t("About NOIR MTD.", "អំពី NOIR MTD។");
-  const text = settings?.about_text || "";
-  const imageUrl = settings?.about_image || "";
+  // Text: admin override (site_content) → older store_settings column → default.
+  // Brand story and image have no template default: empty ones are hidden.
+  const heading = t(settings?.about_heading || "About NOIR MTD.", settings?.about_heading ? undefined : "អំពី NOIR MTD។", "about.heading");
+  const text = t(settings?.about_text || "", undefined, "about.text");
+  const imageUrl = setting("about.image", settings?.about_image) || "";
 
-  // Principles: only those filled in by admin are shown; the section hides when none are set.
-  const principlesHeading = settings?.about_principles_heading || "";
+  // Principles: only those filled in are shown; the section hides when none are set.
+  const principlesHeading = t(settings?.about_principles_heading || "", undefined, "about.principles.heading");
   const principles = [
-    { n: "01", t: settings?.about_p1_title, d: settings?.about_p1_desc },
-    { n: "02", t: settings?.about_p2_title, d: settings?.about_p2_desc },
-    { n: "03", t: settings?.about_p3_title, d: settings?.about_p3_desc },
+    { n: "01", t: t(settings?.about_p1_title || "", undefined, "about.principles.1_title"), d: t(settings?.about_p1_desc || "", undefined, "about.principles.1_text") },
+    { n: "02", t: t(settings?.about_p2_title || "", undefined, "about.principles.2_title"), d: t(settings?.about_p2_desc || "", undefined, "about.principles.2_text") },
+    { n: "03", t: t(settings?.about_p3_title || "", undefined, "about.principles.3_title"), d: t(settings?.about_p3_desc || "", undefined, "about.principles.3_text") },
   ].filter((p) => p.t || p.d);
+  const showPrinciples = setting("about.principles.enabled") !== false;
 
-  // Fallbacks for CTA
-  const ctaHeading = settings?.about_cta_heading || t("Begin the\nritual of discovery.", "ចាប់ផ្តើម\nស្វែងរកផលិតផលរបស់យើង។");
-  const ctaButtonText = settings?.about_cta_button_text || t("Enter the Collection", "ស្វែងរកផលិតផល");
-  const ctaButtonLink = settings?.about_cta_button_link || "/shop";
+  const ctaHeading = t(settings?.about_cta_heading || "Begin the\nritual of discovery.", settings?.about_cta_heading ? undefined : "ចាប់ផ្តើម\nស្វែងរកផលិតផលរបស់យើង។", "about.cta.heading");
+  const ctaButtonText = t(settings?.about_cta_button_text || "Enter the Collection", settings?.about_cta_button_text ? undefined : "ស្វែងរកផលិតផល", "about.cta.button_text");
+  const ctaButtonLink = setting("about.cta.button_link", settings?.about_cta_button_link) || "/shop";
 
   return (
     <div className="bg-background">
       {/* Hero */}
       <section className="grid md:grid-cols-2 min-h-[70vh] border-b hairline">
         <div className="flex flex-col justify-center p-6 md:p-14 border-b md:border-b-0 md:border-r hairline">
-          <p className="label-mono text-muted-foreground mb-4">— {t("About", "អំពីយើង")}</p>
+          <p className="label-mono text-muted-foreground mb-4">— {t("About", "អំពីយើង", "about.about")}</p>
           
           {isLoading ? (
             <div className="space-y-4 max-w-md">
@@ -80,17 +83,17 @@ export default function About() {
           {isLoading ? (
             <div className="w-full h-full bg-muted animate-pulse" />
           ) : imageUrl ? (
-            <Image src={imageUrl} alt="NOIR MTD" className="w-full h-full ken-burns" fittingType="cover" />
+            <Image src={imageUrl} alt={setting("store.name")} className="w-full h-full ken-burns" fittingType="cover" />
           ) : null}
         </div>
       </section>
 
       {/* Pillars (only when set in admin) */}
-      {(isLoading || principles.length > 0) && (
+      {showPrinciples && (isLoading || principles.length > 0) && (
       <section className="py-16 md:py-24">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8">
           <Reveal className="mb-12">
-            <p className="label-mono text-muted-foreground mb-3">— {t("Principles", "គោលការណ៍")}</p>
+            <p className="label-mono text-muted-foreground mb-3">— {t("Principles", "គោលការណ៍", "about.principles")}</p>
             {isLoading ? (
                <div className="h-12 bg-muted/60 rounded animate-pulse w-64"></div>
             ) : principlesHeading ? (
@@ -123,12 +126,12 @@ export default function About() {
       )}
 
       {/* Dynamic Events (Archive) */}
-      {events.length > 0 && (
+      {setting("about.archive.enabled") !== false && events.length > 0 && (
         <section className="py-16 md:py-24 border-t hairline">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="mb-12">
-              <p className="label-mono text-muted-foreground mb-3">— {t("Archive", "បណ្ណសារ")}</p>
-              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Past Exhibitions & Pop-Ups.", "ព្រឹត្តិការណ៍ និងការតាំងពិព័រណ៍កន្លងមក។")}</h2>
+              <p className="label-mono text-muted-foreground mb-3">— {t("Archive", "បណ្ណសារ", "about.archive")}</p>
+              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Past Exhibitions & Pop-Ups.", "ព្រឹត្តិការណ៍ និងការតាំងពិព័រណ៍កន្លងមក។", "about.past_exhibitions_and_pop_ups")}</h2>
             </Reveal>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-12">
               {events.map((ev, i) => (
@@ -138,7 +141,7 @@ export default function About() {
                     {ev.image_url ? (
                       <Image src={ev.image_url} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" fittingType="cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-400">{t("NO IMAGE", "គ្មានរូបភាព")}</div>
+                      <div className="w-full h-full flex items-center justify-center bg-slate-50 text-slate-400">{t("NO IMAGE", "គ្មានរូបភាព", "about.no_image")}</div>
                     )}
                   </div>
                   
@@ -160,6 +163,7 @@ export default function About() {
       )}
 
       {/* CTA */}
+      {setting("about.cta.enabled") !== false && (
       <section className="border-t hairline py-20 md:py-32 text-center px-6">
         <Reveal>
           {isLoading ? (
@@ -172,11 +176,12 @@ export default function About() {
               {ctaHeading}
             </h2>
           )}
-          <Link to={ctaButtonLink} className="inline-flex items-center gap-2 mt-10 label-mono border-b border-foreground pb-1 hover:gap-3 transition-all">
+          <SmartLink to={ctaButtonLink} className="inline-flex items-center gap-2 mt-10 label-mono border-b border-foreground pb-1 hover:gap-3 transition-all">
             {ctaButtonText} <ArrowRight size={14} />
-          </Link>
+          </SmartLink>
         </Reveal>
       </section>
+      )}
     </div>
   );
 }

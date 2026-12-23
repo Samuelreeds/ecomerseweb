@@ -10,18 +10,30 @@ import { useCategories } from "@/hooks/useCategories";
 // --- PHASE 4.5 NOTIFICATION IMPORT ---
 import NotificationBell from "@/components/store/NotificationBell";
 
+// `id` is fixed (used for behaviour); the labels are edited in the admin portal (Navigation).
 const NAV = [
-  { label: "Home", labelKh: "ទំព័រដើម", path: "/" },
-  { label: "Shop", labelKh: "ទិញទំនិញ", path: "/shop" },
-  { label: "Categories", labelKh: "ប្រភេទ", path: "/shop" },
-  { label: "About", labelKh: "អំពីយើង", path: "/about" },
-  { label: "Contact", labelKh: "ទំនាក់ទំនង", path: "/contact" },
+  { id: "home", path: "/" },
+  { id: "shop", path: "/shop" },
+  { id: "categories", path: "/shop" },
+  { id: "about", path: "/about" },
+  { id: "contact", path: "/contact" },
 ];
 
 export default function Navbar({ onOpenSearch }) {
   const { totals, openDrawer, wishlist } = useCart();
   const { user } = useAuth();
-  const { language, setLanguage, currency, setCurrency, t } = useLocalization();
+  const { language, setLanguage, currency, setCurrency, t, setting } = useLocalization();
+  const logo = setting("store.logo");
+  const storeName = setting("store.name");
+
+  // Every label is written out so the content seed script can list it for the admin portal.
+  const navLabel = (id) => ({
+    home: t("Home", "ទំព័រដើម", "nav.home"),
+    shop: t("Shop", "ទិញទំនិញ", "nav.shop"),
+    categories: t("Categories", "ប្រភេទ", "nav.categories"),
+    about: t("About", "អំពីយើង", "nav.about"),
+    contact: t("Contact", "ទំនាក់ទំនង", "nav.contact"),
+  })[id];
   
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileCatOpen, setMobileCatOpen] = useState(false);
@@ -51,18 +63,18 @@ export default function Navbar({ onOpenSearch }) {
             <button
               className="md:hidden p-1 -ml-1 hover:opacity-60 transition-opacity"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
+              aria-label={t("Open menu", "បើកម៉ឺនុយ", "nav.open_menu")}
             >
               <Menu size={20} strokeWidth={1.5} />
             </button>
             <nav className="hidden md:flex items-center gap-7 h-full">
               {NAV.slice(0, 3).map((n) => {
-                const displayName = t(n.label, n.labelKh);
+                const displayName = navLabel(n.id);
                 
-                if (n.label === "Categories") {
+                if (n.id === "categories") {
                   return (
                     <div
-                      key={n.label}
+                      key={n.id}
                       ref={catMenuRef}
                       className="relative group h-full flex items-center"
                       onKeyDown={(e) => { if (e.key === "Escape") setCatOpen(false); }}
@@ -87,7 +99,7 @@ export default function Navbar({ onOpenSearch }) {
                             onClick={() => setCatOpen(false)}
                             className="px-5 py-3.5 label-mono text-[11px] text-foreground hover:bg-muted transition-colors border-b hairline uppercase tracking-widest"
                           >
-                            {t("All Products", "ផលិតផលទាំងអស់")}
+                            {t("All Products", "ផលិតផលទាំងអស់", "nav.all_products")}
                           </Link>
                           {categories.length > 0 ? (
                             categories.map((cat) => (
@@ -101,7 +113,7 @@ export default function Navbar({ onOpenSearch }) {
                               </Link>
                             ))
                           ) : (
-                            <div className="px-5 py-3.5 label-mono text-[11px] text-muted-foreground uppercase">{t("No categories", "មិនមានប្រភេទ")}</div>
+                            <div className="px-5 py-3.5 label-mono text-[11px] text-muted-foreground uppercase">{t("No categories", "មិនមានប្រភេទ", "nav.no_categories")}</div>
                           )}
                         </div>
                       </div>
@@ -111,7 +123,7 @@ export default function Navbar({ onOpenSearch }) {
                 
                 return (
                   <Link
-                    key={n.label}
+                    key={n.id}
                     to={n.path}
                     className="label-mono text-foreground/80 hover:text-foreground transition-colors"
                   >
@@ -127,10 +139,10 @@ export default function Navbar({ onOpenSearch }) {
             to="/" 
             className="flex items-center justify-center leading-none hover:opacity-80 transition-opacity"
           >
-            <img 
-              src="/logo.png" 
-              alt="NOIR MTD Logo" 
-              className="h-6 md:h-8 w-auto object-contain" 
+            <img
+              src={logo}
+              alt={storeName}
+              className="h-6 md:h-8 w-auto object-contain"
             />
           </Link>
 
@@ -139,11 +151,11 @@ export default function Navbar({ onOpenSearch }) {
             <nav className="hidden md:flex items-center gap-7 h-full">
               {NAV.slice(3).map((n) => (
                 <Link
-                  key={n.label}
+                  key={n.id}
                   to={n.path}
                   className="label-mono text-foreground/80 hover:text-foreground transition-colors"
                 >
-                  {t(n.label, n.labelKh)}
+                  {navLabel(n.id)}
                 </Link>
               ))}
             </nav>
@@ -153,30 +165,30 @@ export default function Navbar({ onOpenSearch }) {
               <button 
                 onClick={() => setLanguage(l => l === 'EN' ? 'KH' : 'EN')} 
                 className="label-mono text-[10px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 w-9"
-                title="Switch Language"
+                title={t("Switch language", "ប្តូរភាសា", "nav.switch_language")}
               >
                 {language}
               </button>
               <button 
                 onClick={() => setCurrency(c => c === 'USD' ? 'KHR' : 'USD')} 
                 className="label-mono text-[10px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 w-9"
-                title="Switch Currency"
+                title={t("Switch currency", "ប្តូររូបិយប័ណ្ណ", "nav.switch_currency")}
               >
                 {currency}
               </button>
             </div>
 
-            <button onClick={onOpenSearch} aria-label="Search" className="hover:opacity-60 transition-opacity">
+            <button onClick={onOpenSearch} aria-label={t("Search", "ស្វែងរក", "nav.search")} className="hover:opacity-60 transition-opacity">
               <Search size={18} strokeWidth={1.5} />
             </button>
 
             {/* --- NOTIFICATION BELL INJECTED HERE --- */}
             <NotificationBell />
 
-            <Link to="/account" aria-label="Account" className="hover:opacity-60 transition-opacity hidden sm:block">
+            <Link to="/account" aria-label={t("Account", "គណនី", "nav.account")} className="hover:opacity-60 transition-opacity hidden sm:block">
               <User size={18} strokeWidth={1.5} />
             </Link>
-            <Link to="/wishlist" aria-label="Wishlist" className="relative hover:opacity-60 transition-opacity hidden sm:block">
+            <Link to="/wishlist" aria-label={t("Wishlist", "បញ្ជីប្រាថ្នា", "nav.wishlist")} className="relative hover:opacity-60 transition-opacity hidden sm:block">
               <Heart size={18} strokeWidth={1.5} />
               {wishlist.length > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
@@ -184,7 +196,7 @@ export default function Navbar({ onOpenSearch }) {
                 </span>
               )}
             </Link>
-            <button onClick={openDrawer} aria-label="Cart" className="relative hover:opacity-60 transition-opacity">
+            <button onClick={openDrawer} aria-label={t("Cart", "កាបូប", "nav.cart")} className="relative hover:opacity-60 transition-opacity">
               <ShoppingBag size={18} strokeWidth={1.5} />
               {totals.itemCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
@@ -203,18 +215,18 @@ export default function Navbar({ onOpenSearch }) {
           <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-xs bg-background p-6 flex flex-col inertia-up overflow-y-auto">
             <div className="flex items-center justify-between mb-10 shrink-0">
               <div className="flex items-center">
-                <img src="/logo.png" alt="NOIR MTD Logo" className="h-6 w-auto object-contain" />
+                <img src={logo} alt={storeName} className="h-6 w-auto object-contain" />
               </div>
-              <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="hover:opacity-60 transition-opacity"><X size={20} strokeWidth={1.5} /></button>
+              <button onClick={() => setMobileOpen(false)} aria-label={t("Close menu", "បិទម៉ឺនុយ", "nav.close_menu")} className="hover:opacity-60 transition-opacity"><X size={20} strokeWidth={1.5} /></button>
             </div>
             
             <nav className="flex flex-col gap-2 flex-1">
               {NAV.map((n, i) => {
-                const displayName = t(n.label, n.labelKh);
+                const displayName = navLabel(n.id);
                 
-                if (n.label === "Categories") {
+                if (n.id === "categories") {
                   return (
-                    <div key={n.label} className="flex flex-col w-full">
+                    <div key={n.id} className="flex flex-col w-full">
                       <button
                         onClick={() => setMobileCatOpen((o) => !o)}
                         aria-expanded={mobileCatOpen}
@@ -231,7 +243,7 @@ export default function Navbar({ onOpenSearch }) {
                             onClick={() => { setMobileOpen(false); navigate("/shop"); }}
                             className={`text-left font-display text-xl py-1 text-foreground transition-colors w-full ${language === 'KH' ? 'tracking-normal' : 'tracking-[-0.02em]'}`}
                           >
-                            {t("All Products", "ផលិតផលទាំងអស់")}
+                            {t("All Products", "ផលិតផលទាំងអស់", "nav.all_products")}
                           </button>
                           {categories.map((cat) => (
                             <button
@@ -253,7 +265,7 @@ export default function Navbar({ onOpenSearch }) {
 
                 return (
                   <button
-                    key={n.label}
+                    key={n.id}
                     onClick={() => { setMobileOpen(false); navigate(n.path); }}
                     className={`text-left font-display text-3xl py-2 transition-all duration-500 w-full ${language === 'KH' ? 'tracking-normal' : 'tracking-[-0.04em] hover:translate-x-2'}`}
                     style={{ transitionDelay: `${i * 40}ms` }}
@@ -282,8 +294,8 @@ export default function Navbar({ onOpenSearch }) {
               </div>
 
               <div className="flex items-center gap-6">
-                <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><Heart size={16} /> {t("Wishlist", "បញ្ជីប្រាថ្នា")}</Link>
-                <Link to="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><User size={16} /> {t("Account", "គណនី")}</Link>
+                <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><Heart size={16} /> {t("Wishlist", "បញ្ជីប្រាថ្នា", "nav.wishlist")}</Link>
+                <Link to="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 label-mono"><User size={16} /> {t("Account", "គណនី", "nav.account")}</Link>
               </div>
             </div>
           </div>

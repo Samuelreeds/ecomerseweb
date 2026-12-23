@@ -13,6 +13,7 @@ import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts } from "@/lib/product-pric
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { useCategories } from "@/hooks/useCategories";
 import Spinner from "@/components/store/Spinner";
+import SmartLink from "@/components/store/SmartLink";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -21,32 +22,26 @@ const FALLBACK_SLIDER_IMAGES = [
   { image_url: "https://images.unsplash.com/photo-1596462502278-27bf85033e5a?q=80&w=2071&auto=format&fit=crop" }
 ];
 
-// Ad links: external URLs open in a new tab; internal paths use the router.
-const AdLink = (/** @type {any} */ { to, onClick, className, children }) => {
-  const href = to || "/shop";
-  if (/^https?:\/\//i.test(href)) {
-    return <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={className}>{children}</a>;
-  }
-  return <Link to={href} onClick={onClick} className={className}>{children}</Link>;
-};
 
 export default function Home() {
+  const { user } = /** @type {any} */ (useAuth());
+  const { t, setting } = /** @type {any} */ (useLocalization());
+  const storeName = setting("store.name");
+  const logo = setting("store.logo");
+
   // --- SEO & STRUCTURED DATA ---
   useSEO({
-    title: "Official Store",
-    description: "Discover the latest collection from NOIR MTD. Authentic, premium beauty and skincare.",
+    title: t("Official Store", "ហាងផ្លូវការ", "home.seo_title"),
+    description: setting("store.seo_description"),
     canonicalUrl: window.location.origin,
     schema: {
       "@context": "https://schema.org",
       "@type": "Organization",
-      "name": "NOIR MTD",
+      "name": storeName,
       "url": window.location.origin,
-      "logo": `${window.location.origin}/logo.png`
+      "logo": /^https?:\/\//i.test(logo) ? logo : `${window.location.origin}${logo}`
     }
   });
-
-  const { user } = /** @type {any} */ (useAuth());
-  const { t } = /** @type {any} */ (useLocalization());
   const [products, setProducts] = useState(/** @type {any[]} */ ([]));
   const { settings } = useStoreSettings();
   const [sliders, setSliders] = useState(/** @type {any[]} */ ([]));
@@ -82,46 +77,58 @@ export default function Home() {
     })();
   }, []);
 
-  // Ad popup: once per session, 2s after load, when enabled in settings (same rule as before).
+  // Ad popup: once per session, a few seconds after load, when enabled in settings.
+  const adDelayMs = Math.max(0, setting("home.ad_popup.delay_seconds") ?? 2) * 1000;
   useEffect(() => {
     if (!settings?.ad_modal_enabled || !activeAd || sessionStorage.getItem('noir_ad_seen')) return;
-    const timer = setTimeout(() => setShowAdModal(true), 2000);
+    const timer = setTimeout(() => setShowAdModal(true), adDelayMs);
     return () => clearTimeout(timer);
-  }, [settings?.ad_modal_enabled, activeAd]);
+  }, [settings?.ad_modal_enabled, activeAd, adDelayMs]);
 
   const closeAdModal = () => {
     setShowAdModal(false);
     sessionStorage.setItem('noir_ad_seen', 'true');
   };
 
-  const featured = products.filter((/** @type {any} */ p) => p.featured).slice(0, 8);
-  const newArrivals = products.filter((/** @type {any} */ p) => p.is_new).slice(0, 6);
-  const bestSellers = products.filter((/** @type {any} */ p) => p.is_best_seller).slice(0, 6);
+  const featured = products.filter((/** @type {any} */ p) => p.featured).slice(0, setting("home.featured.limit") ?? 8);
+  const newArrivals = products.filter((/** @type {any} */ p) => p.is_new).slice(0, setting("home.new_arrivals.limit") ?? 6);
+  const bestSellers = products.filter((/** @type {any} */ p) => p.is_best_seller).slice(0, setting("home.best_sellers.limit") ?? 6);
 
-  // --- FIXED: Removed the hardcoded template text blocks ---
-  let heroHeading = settings?.hero_heading || "WELCOME TO NOIR";
-  let heroSubheading = settings?.hero_subheading || "DISCOVER OUR LATEST COLLECTION.";
+  // Text: admin override (site_content) → older store_settings column → default.
+  const heroHeading = t(settings?.hero_heading || "WELCOME TO NOIR", undefined, "home.hero.heading");
+  const heroSubheading = t(settings?.hero_subheading || "DISCOVER OUR LATEST COLLECTION.", undefined, "home.hero.subheading");
 
-  const promoHeading = settings?.promo_heading || "The Signature Glow Series.";
-  const promoSubheading = settings?.promo_subheading || "The Skin-First Approach";
-  const promoImage = settings?.promo_image || "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=2000&auto=format&fit=crop";
-  const promoBtnText = settings?.promo_button_text || "Discover";
-  const promoBtnLink = settings?.promo_button_link || "/shop";
+  const promoHeading = t(settings?.promo_heading || "The Signature Glow Series.", undefined, "home.promo.heading");
+  const promoSubheading = t(settings?.promo_subheading || "The Skin-First Approach", undefined, "home.promo.subheading");
+  const promoImage = setting("home.promo.image", settings?.promo_image);
+  const promoBtnText = t(settings?.promo_button_text || "Discover", undefined, "home.promo.button_text");
+  const promoBtnLink = setting("home.promo.button_link", settings?.promo_button_link) || "/shop";
+
+  // Section order and visibility (admin: Homepage → Section order / Show …).
+  const marqueeWords = setting("home.marquee.words") || [];
+
+  const sectionOrder = (setting("home.sections.order") || []).filter(
+    (/** @type {string} */ name, /** @type {number} */ i, /** @type {string[]} */ all) => all.indexOf(name) === i && setting(`home.${name}.enabled`) !== false
+  );
 
   const activeSliders = sliders.length > 0 ? sliders : FALLBACK_SLIDER_IMAGES;
   // Only real categories from the database (no stock-photo placeholders linking to categories that may not exist).
   const activeCategories = dbCategories;
   
   const currentSliderData = activeSliders[currentSlide] || {};
-  const heroBtnText = currentSliderData.cta_text_en || settings?.hero_button_text || "SHOP NOW";
-  const heroBtnLink = currentSliderData.cta_link || settings?.hero_button_link || "/shop";
+  // Slide text comes from the slider record; otherwise the editable default.
+  const heroBtnText = currentSliderData.cta_text_en
+    ? t(currentSliderData.cta_text_en, currentSliderData.cta_text_km)
+    : t(settings?.hero_button_text || "SHOP NOW", undefined, "home.hero.button_text");
+  const heroBtnLink = currentSliderData.cta_link || setting("home.hero.button_link", settings?.hero_button_link) || "/shop";
+  const slideIntervalMs = Math.max(2, setting("home.hero.interval_seconds") ?? 5) * 1000;
   const ctaEnabled = currentSliderData.cta_enabled !== false;
 
   useEffect(() => {
     if (activeSliders.length <= 1 || sliderPaused) return;
-    const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % activeSliders.length), 5000);
+    const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % activeSliders.length), slideIntervalMs);
     return () => clearInterval(timer);
-  }, [activeSliders.length, sliderPaused]);
+  }, [activeSliders.length, sliderPaused, slideIntervalMs]);
 
   // Touch swipe for the hero slider
   const onSlideTouchStart = (/** @type {React.TouchEvent} */ e) => { touchStartX.current = e.touches[0].clientX; setSliderPaused(true); };
@@ -141,8 +148,11 @@ export default function Home() {
     el.scrollBy({ left: dir * (el.clientWidth * 0.8), behavior: "smooth" });
   };
 
-  return (
-    <div className="bg-background">
+  const firstProductSection = sectionOrder.find((/** @type {string} */ n) => ["featured", "new_arrivals", "best_sellers"].includes(n));
+
+  // Each homepage section; rendered in the admin-chosen order below.
+  const sections = {
+    hero: (
       <section className="flex flex-col border-b hairline">
         <div
           className="relative w-full aspect-[2/1] md:aspect-[4/1] overflow-hidden bg-slate-100"
@@ -191,44 +201,39 @@ export default function Home() {
           
           {ctaEnabled && (
             <div className="mt-8">
-              <Link to={heroBtnLink} className="inline-block bg-black text-white px-8 py-3.5 label-mono text-xs uppercase tracking-widest transition-transform duration-300 hover:scale-105">
+              <SmartLink to={heroBtnLink} className="inline-block bg-black text-white px-8 py-3.5 label-mono text-xs uppercase tracking-widest transition-transform duration-300 hover:scale-105">
                 {heroBtnText}
-              </Link>
+              </SmartLink>
             </div>
           )}
         </div>
       </section>
-
+    ),
+    marquee: (
       <div className="overflow-hidden border-b hairline py-4 bg-foreground text-background">
         <div className="flex marquee-track whitespace-nowrap">
           {[...Array(2)].map((_, k) => (
             <div key={k} className="flex items-center shrink-0">
-              {/* Neutral brand line only — no unverified product claims */}
-              {["NOIR MTD", "—", t("Beauty", "សម្ផស្ស"), "—", t("Skincare", "ថែរក្សាស្បែក"), "—", t("Official Store", "ហាងផ្លូវការ"), "—"].map((word, i) => (
-                <span key={i} className="label-mono mx-6 opacity-80">{word}</span>
-              ))}
+              {marqueeWords.flatMap((/** @type {string} */ word, /** @type {number} */ i) => [
+                <span key={`w${i}`} className="label-mono mx-6 opacity-80">{word}</span>,
+                <span key={`d${i}`} className="label-mono mx-6 opacity-80">—</span>,
+              ])}
             </div>
           ))}
         </div>
       </div>
-
-      {loading && (
-        <div className="py-32 flex items-center justify-center">
-          <Spinner />
-        </div>
-      )}
-
-      {featured.length > 0 && (
+    ),
+    featured: featured.length > 0 && (
         <section className="py-16 md:py-24">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— {t("Featured", "ពិសេស")}</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("The Edit.", "ជម្រើសពិសេស។")}</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Featured", "ពិសេស", "home.featured")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("The Edit.", "ជម្រើសពិសេស។", "home.the_edit")}</h2>
               </div>
               <div className="hidden md:flex items-center gap-2">
-                <button onClick={() => scrollRack(-1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll left", "រំកិលទៅឆ្វេង")}>←</button>
-                <button onClick={() => scrollRack(1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll right", "រំកិលទៅស្តាំ")}>→</button>
+                <button onClick={() => scrollRack(-1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll left", "រំកិលទៅឆ្វេង", "home.scroll_left")}>←</button>
+                <button onClick={() => scrollRack(1)} className="w-11 h-11 border hairline flex items-center justify-center hover:bg-foreground hover:text-background transition-colors" aria-label={t("Scroll right", "រំកិលទៅស្តាំ", "home.scroll_right")}>→</button>
               </div>
             </Reveal>
           </div>
@@ -240,14 +245,13 @@ export default function Home() {
             ))}
           </div>
         </section>
-      )}
-
-      {activeCategories.length > 0 && (
+      ),
+    categories: activeCategories.length > 0 && (
       <section className="border-y hairline py-16 md:py-24">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8">
           <Reveal className="mb-10">
-            <p className="label-mono text-muted-foreground mb-3">— {t("Departments", "ប្រភេទ")}</p>
-            <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Browse by Category.", "ស្វែងរកតាមប្រភេទ។")}</h2>
+            <p className="label-mono text-muted-foreground mb-3">— {t("Departments", "ប្រភេទ", "home.departments")}</p>
+            <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Browse by Category.", "ស្វែងរកតាមប្រភេទ។", "home.browse_by_category")}</h2>
           </Reveal>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5">
             {activeCategories.map((/** @type {any} */ cat, /** @type {number} */ i) => {
@@ -268,17 +272,16 @@ export default function Home() {
           </div>
         </div>
       </section>
-      )}
-
-      {newArrivals.length > 0 && (
+      ),
+    new_arrivals: newArrivals.length > 0 && (
         <section className="py-16 md:py-24">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— {t("Just Arrived", "ទើបមកដល់")}</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("New Formulas.", "ផលិតផលថ្មី។")}</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Just Arrived", "ទើបមកដល់", "home.just_arrived")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("New Formulas.", "ផលិតផលថ្មី។", "home.new_formulas")}</h2>
               </div>
-              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់")}</Link>
+              <Link to="/shop?filter=new" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់", "home.view_all")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-x-5 gap-y-10">
               {newArrivals.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -289,33 +292,33 @@ export default function Home() {
             </div>
           </div>
         </section>
-      )}
-
+      ),
+    promo: (
       <section className="relative overflow-hidden border-y hairline">
         <div className="relative h-[60vh] md:h-[70vh]">
-          <Image src={promoImage} alt="Promo Campaign" className="w-full h-full object-cover object-center" fittingType="cover" />
+          <Image src={promoImage} alt={promoHeading} className="w-full h-full object-cover object-center" fittingType="cover" />
           <div className="absolute inset-0 bg-black/40" />
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
             <Reveal>
               <p className="label-mono text-white/80 mb-4">— {promoSubheading}</p>
-              <h2 className="font-display text-5xl md:text-7xl lg:text-8xl tracking-[-0.05em] leading-[0.9]" dangerouslySetInnerHTML={{ __html: String(promoHeading).replace(/\n/g, '<br/>') }} />
-              <Link to={promoBtnLink} className="inline-flex items-center gap-2 mt-8 label-mono border border-white/50 px-6 py-3 text-white transition-transform duration-300 hover:scale-105">
+              <h2 className="font-display text-5xl md:text-7xl lg:text-8xl tracking-[-0.05em] leading-[0.9] whitespace-pre-line">{promoHeading}</h2>
+              <SmartLink to={promoBtnLink} className="inline-flex items-center gap-2 mt-8 label-mono border border-white/50 px-6 py-3 text-white transition-transform duration-300 hover:scale-105">
                 {promoBtnText} <ArrowRight size={14} />
-              </Link>
+              </SmartLink>
             </Reveal>
           </div>
         </div>
       </section>
-
-      {bestSellers.length > 0 && (
+    ),
+    best_sellers: bestSellers.length > 0 && (
         <section className="py-16 md:py-24">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="flex items-end justify-between mb-10">
               <div>
-                <p className="label-mono text-muted-foreground mb-3">— {t("Most Coveted", "ពេញនិយមបំផុត")}</p>
-                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Cult Favorites.", "លក់ដាច់បំផុត។")}</h2>
+                <p className="label-mono text-muted-foreground mb-3">— {t("Most Coveted", "ពេញនិយមបំផុត", "home.most_coveted")}</p>
+                <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("Cult Favorites.", "លក់ដាច់បំផុត។", "home.cult_favorites")}</h2>
               </div>
-              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់")}</Link>
+              <Link to="/shop?filter=best" className="label-mono border-b border-foreground pb-1 hover:opacity-60 transition-opacity shrink-0">{t("View All", "មើលទាំងអស់", "home.view_all")}</Link>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-10">
               {bestSellers.map((/** @type {any} */ p, /** @type {number} */ i) => (
@@ -326,7 +329,22 @@ export default function Home() {
             </div>
           </div>
         </section>
-      )}
+      ),
+  };
+
+  return (
+    <div className="bg-background">
+      {sectionOrder.map((/** @type {string} */ name) => (
+        <React.Fragment key={name}>
+          {/* While products load, the spinner takes the place of the first product section. */}
+          {loading && name === firstProductSection && (
+            <div className="py-32 flex items-center justify-center">
+              <Spinner />
+            </div>
+          )}
+          {sections[name] || null}
+        </React.Fragment>
+      ))}
 
       {showAdModal && activeAd && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
@@ -338,23 +356,23 @@ export default function Home() {
             <button 
               onClick={closeAdModal}
               className="absolute top-4 right-4 z-20 w-8 h-8 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-md text-white rounded-full transition-colors"
-              aria-label={t("Close advertisement", "បិទការផ្សាយពាណិជ្ជកម្ម")}
+              aria-label={t("Close advertisement", "បិទការផ្សាយពាណិជ្ជកម្ម", "home.close_advertisement")}
             >
               <X size={18} strokeWidth={2} />
             </button>
             {activeAd.image && (
-              <AdLink to={activeAd.redirect_to} onClick={closeAdModal} className="block w-full relative aspect-[4/3] bg-muted">
+              <SmartLink to={activeAd.redirect_to} onClick={closeAdModal} className="block w-full relative aspect-[4/3] bg-muted">
                 <Image src={activeAd.image} alt={activeAd.title || "Advertisement"} className="w-full h-full object-cover" fittingType="cover" />
-              </AdLink>
+              </SmartLink>
             )}
             {(activeAd.title || activeAd.subtitle || activeAd.redirect_label) && (
               <div className="p-8 text-center flex flex-col items-center justify-center bg-white">
                 {activeAd.title && <h2 className="font-display text-2xl md:text-3xl tracking-[-0.03em] uppercase mb-2">{activeAd.title}</h2>}
                 {activeAd.subtitle && <p className="text-muted-foreground text-sm mb-6">{activeAd.subtitle}</p>}
                 {activeAd.redirect_label && (
-                  <AdLink to={activeAd.redirect_to} onClick={closeAdModal} className="inline-block bg-black text-white px-8 py-3 label-mono text-xs uppercase tracking-widest transition-transform hover:scale-105">
+                  <SmartLink to={activeAd.redirect_to} onClick={closeAdModal} className="inline-block bg-black text-white px-8 py-3 label-mono text-xs uppercase tracking-widest transition-transform hover:scale-105">
                     {activeAd.redirect_label}
-                  </AdLink>
+                  </SmartLink>
                 )}
               </div>
             )}

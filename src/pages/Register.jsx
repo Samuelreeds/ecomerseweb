@@ -8,6 +8,7 @@ import { Label as BaseLabel } from "@/components/ui/label";
 import { UserPlus, Mail, Lock, Phone, User, Loader2 } from "lucide-react";
 import BaseAuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import { useLocalization } from "@/lib/localization-context";
 
 /** @type {any} */
 const Button = BaseButton;
@@ -19,6 +20,7 @@ const Label = BaseLabel;
 const AuthLayout = BaseAuthLayout;
 
 export default function Register() {
+  const { t } = /** @type {any} */ (useLocalization());
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -33,18 +35,18 @@ export default function Register() {
     setError("");
 
     if (!fullName.trim()) {
-      setError("Please enter your full name.");
+      setError(t("Please enter your full name.", "សូមបញ្ចូលឈ្មោះពេញរបស់អ្នក។", "auth.register.name_required"));
       return;
     }
 
     const phoneRegex = /^\+?[0-9]{8,15}$/;
     if (!phoneRegex.test(phone.replace(/\s+/g, ''))) {
-      setError("Please enter a valid phone number (8 to 15 digits).");
+      setError(t("Please enter a valid phone number (8 to 15 digits).", "សូមបញ្ចូលលេខទូរស័ព្ទត្រឹមត្រូវ (8 ដល់ 15 ខ្ទង់)។", "auth.register.phone_invalid"));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError(t("Passwords do not match", "ពាក្យសម្ងាត់មិនដូចគ្នា", "auth.register.password_mismatch"));
       return;
     }
 
@@ -87,7 +89,7 @@ export default function Register() {
       
     } catch (/** @type {any} */ err) {
       console.error("Registration Error:", err);
-      setError(err.message || "Registration failed");
+      setError(err.message || t("Registration failed", "ការចុះឈ្មោះបរាជ័យ", "auth.register.failed"));
     } finally {
       setLoading(false);
     }
@@ -102,20 +104,20 @@ export default function Register() {
         },
       });
     } catch (/** @type {any} */ err) {
-      setError(err.message || "Failed to initialize Google login");
+      setError(err.message || t("Failed to initialize Google login", "មិនអាចចាប់ផ្តើមការចូលតាម Google បានទេ", "auth.register.google_failed"));
     }
   };
 
   return (
     <AuthLayout
       icon={UserPlus}
-      title="Create your account"
-      subtitle="Sign up to get started"
+      title={t("Create your account", "បង្កើតគណនីរបស់អ្នក", "auth.register.title")}
+      subtitle={t("Sign up to get started", "ចុះឈ្មោះដើម្បីចាប់ផ្តើម", "auth.register.subtitle")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("Already have an account?", "មានគណនីរួចហើយមែនទេ?", "auth.register.have_account")}{" "}
           <Link to="/login" className="text-primary font-medium hover:underline">
-            Log in
+            {t("Log in", "ចូល", "auth.login.submit")}
           </Link>
         </>
       }
@@ -126,7 +128,7 @@ export default function Register() {
         onClick={handleGoogle}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
+        {t("Continue with Google", "បន្តជាមួយ Google", "auth.register.continue_google")}
       </Button>
 
       <div className="relative mb-6">
@@ -134,7 +136,7 @@ export default function Register() {
           <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
+          <span className="bg-card px-3 text-muted-foreground">{t("or", "ឬ", "auth.or")}</span>
         </div>
       </div>
 
@@ -146,7 +148,7 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="fullName">Full Name</Label>
+          <Label htmlFor="fullName">{t("Full Name", "ឈ្មោះពេញ", "auth.register.full_name")}</Label>
           <div className="relative">
             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -154,7 +156,7 @@ export default function Register() {
               type="text"
               autoComplete="name"
               autoFocus
-              placeholder="Your Name"
+              placeholder={t("Your Name", "ឈ្មោះរបស់អ្នក", "auth.register.full_name_placeholder")}
               value={fullName}
               onChange={(/** @type {any} */ e) => setFullName(e.target.value)}
               className="pl-10 h-12"
@@ -164,14 +166,14 @@ export default function Register() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("Email", "អ៊ីមែល", "auth.email")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={t("you@example.com", "you@example.com", "auth.email_placeholder")}
               value={email}
               onChange={(/** @type {any} */ e) => setEmail(e.target.value)}
               className="pl-10 h-12"
@@ -181,14 +183,14 @@ export default function Register() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="phone">Phone Number</Label>
+          <Label htmlFor="phone">{t("Phone Number", "លេខទូរស័ព្ទ", "auth.register.phone")}</Label>
           <div className="relative">
             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
               id="phone"
               type="tel"
               autoComplete="tel"
-              placeholder="+855 000 0000"
+              placeholder={t("+855 000 0000", "+855 000 0000", "auth.register.phone_placeholder")}
               value={phone}
               onChange={(/** @type {any} */ e) => setPhone(e.target.value)}
               className="pl-10 h-12 font-mono"
@@ -198,7 +200,7 @@ export default function Register() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("Password", "ពាក្យសម្ងាត់", "auth.password")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -215,7 +217,7 @@ export default function Register() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="confirm">Confirm Password</Label>
+          <Label htmlFor="confirm">{t("Confirm Password", "បញ្ជាក់ពាក្យសម្ងាត់", "auth.register.confirm_password")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -235,10 +237,10 @@ export default function Register() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Creating account...
+              {t("Creating account...", "កំពុងបង្កើតគណនី...", "auth.register.creating")}
             </>
           ) : (
-            "Create account"
+            t("Create account", "បង្កើតគណនី", "auth.register.submit")
           )}
         </Button>
       </form>

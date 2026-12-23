@@ -12,12 +12,12 @@ function formatTimestamp(isoString, t = (en) => en) {
   const now = new Date();
   const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / 60000);
 
-  if (diffInMinutes < 1) return t('Just now', 'ឥឡូវនេះ');
-  if (diffInMinutes < 60) return t(`${diffInMinutes}m ago`, `${diffInMinutes} នាទីមុន`);
+  if (diffInMinutes < 1) return t('Just now', 'ឥឡូវនេះ', "notifications.just_now");
+  if (diffInMinutes < 60) return t('{n}m ago', '{n} នាទីមុន', "notifications.minutes_ago", { n: diffInMinutes });
   const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return t(`${diffInHours}h ago`, `${diffInHours} ម៉ោងមុន`);
+  if (diffInHours < 24) return t('{n}h ago', '{n} ម៉ោងមុន', "notifications.hours_ago", { n: diffInHours });
   const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 7) return t(`${diffInDays}d ago`, `${diffInDays} ថ្ងៃមុន`);
+  if (diffInDays < 7) return t('{n}d ago', '{n} ថ្ងៃមុន', "notifications.days_ago", { n: diffInDays });
 
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 }
@@ -88,7 +88,7 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={t("View notifications", "មើលការជូនដំណឹង")}
+        aria-label={t("View notifications", "មើលការជូនដំណឹង", "notifications.view_notifications")}
         className="relative p-2 text-foreground hover:opacity-70 transition-opacity focus:outline-none"
       >
         <Bell size={18} strokeWidth={1.5} />
@@ -103,10 +103,10 @@ export default function NotificationBell() {
         <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-background border hairline shadow-2xl z-50 overflow-hidden text-left animate-in fade-in zoom-in-95 duration-150">
           <div className="px-4 py-3 border-b hairline flex items-center justify-between bg-muted/20">
             <div className="flex items-center gap-2">
-              <span className="font-display text-xs uppercase tracking-wider font-semibold">{t("Notifications", "ការជូនដំណឹង")}</span>
+              <span className="font-display text-xs uppercase tracking-wider font-semibold">{t("Notifications", "ការជូនដំណឹង", "notifications.notifications")}</span>
               {unreadCount > 0 && (
                 <span className="font-mono text-[10px] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded-sm">
-                  {t(`${unreadCount} unread`, `មិនទាន់អាន ${unreadCount}`)}
+                  {t("{count} unread", "មិនទាន់អាន {count}", "notifications.unread_count", { count: unreadCount })}
                 </span>
               )}
             </div>
@@ -118,7 +118,7 @@ export default function NotificationBell() {
                 }}
                 className="label-mono text-[10px] text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
               >
-                <CheckCheck size={12} /> {t("Mark all read", "សម្គាល់ថាបានអានទាំងអស់")}
+                <CheckCheck size={12} /> {t("Mark all read", "សម្គាល់ថាបានអានទាំងអស់", "notifications.mark_all_read")}
               </button>
             )}
           </div>
@@ -126,12 +126,12 @@ export default function NotificationBell() {
           <div className="max-h-[360px] overflow-y-auto divide-y hairline custom-scrollbar">
             {isLoading && notifications.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted-foreground font-mono">
-                {t("Loading updates...", "កំពុងផ្ទុកព័ត៌មានថ្មីៗ...")}
+                {t("Loading updates...", "កំពុងផ្ទុកព័ត៌មានថ្មីៗ...", "notifications.loading_updates")}
               </div>
             ) : notifications.length === 0 ? (
               <div className="p-8 text-center space-y-1">
-                <p className="font-display text-sm">{t("No updates right now.", "មិនមានព័ត៌មានថ្មីទេ។")}</p>
-                <p className="label-mono text-[10px] text-muted-foreground">{t("Order and quote milestones will appear here.", "ព័ត៌មានអំពីការបញ្ជាទិញ និងសម្រង់តម្លៃនឹងបង្ហាញនៅទីនេះ។")}</p>
+                <p className="font-display text-sm">{t("No updates right now.", "មិនមានព័ត៌មានថ្មីទេ។", "notifications.no_updates_right_now")}</p>
+                <p className="label-mono text-[10px] text-muted-foreground">{t("Order and quote milestones will appear here.", "ព័ត៌មានអំពីការបញ្ជាទិញ និងសម្រង់តម្លៃនឹងបង្ហាញនៅទីនេះ។", "notifications.order_and_quote_milestones_will_appear")}</p>
               </div>
             ) : (
               notifications.map((item) => (
@@ -175,7 +175,7 @@ export default function NotificationBell() {
               }}
               className="label-mono text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
             >
-              {t("View Order History", "មើលប្រវត្តិការបញ្ជាទិញ")} <ExternalLink size={10} />
+              {t("View Order History", "មើលប្រវត្តិការបញ្ជាទិញ", "notifications.view_order_history")} <ExternalLink size={10} />
             </button>
           </div>
         </div>

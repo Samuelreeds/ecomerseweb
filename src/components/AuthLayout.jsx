@@ -1,11 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { useLocalization } from "@/lib/localization-context";
 
 /**
  * @param {{ icon: any, title: string, subtitle?: string, footer?: any, hideBackLink?: boolean, children: any }} props
  */
 export default function AuthLayout({ icon: Icon, title, subtitle, footer, hideBackLink, children }) {
+  const { t } = /** @type {any} */ (useLocalization());
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
       
@@ -16,7 +18,7 @@ export default function AuthLayout({ icon: Icon, title, subtitle, footer, hideBa
           className="absolute top-6 left-6 md:top-8 md:left-8 flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Back to Home</span>
+          <span className="hidden sm:inline">{t("Back to Home", "ត្រឡប់ទៅទំព័រដើម", "auth.back_home")}</span>
         </Link>
       )}
 

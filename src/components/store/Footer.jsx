@@ -1,28 +1,43 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Instagram, Facebook, Send, ArrowRight } from 'lucide-react';
+
+const TikTokIcon = (/** @type {any} */ { size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.77.12V9.77a5.7 5.7 0 1 0 4.91 5.63V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.3 4.3 0 0 1-3.24-1.48z" />
+  </svg>
+);
 import { useLocalization } from '@/lib/localization-context';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
 
 export default function Footer() {
-  const { t } = /** @type {any} */ (useLocalization());
+  const { t, setting } = /** @type {any} */ (useLocalization());
   const { settings } = useStoreSettings();
+  const storeName = setting('store.name');
 
   const phone = settings?.contact_phone || '096 665 6698';
   const email = settings?.contact_email || 'noirmtd@gmail.com';
-  const instagramUrl = settings?.social_instagram || 'https://www.instagram.com/noirmtd/';
+
+  // Social links (admin: Social links). An empty URL hides the icon.
+  const socials = [
+    { name: 'Instagram', icon: Instagram, url: setting('social.instagram', settings?.social_instagram) || 'https://www.instagram.com/noirmtd/' },
+    { name: 'Facebook', icon: Facebook, url: setting('social.facebook') },
+    { name: 'Telegram', icon: Send, url: setting('social.telegram') },
+    { name: 'TikTok', icon: TikTokIcon, url: setting('social.tiktok') },
+  ].filter((s) => s.url);
 
   return (
     <footer className="bg-[#0a0a0a] text-white pt-20 pb-10 border-t border-slate-900 mt-auto">
-      {/* Top Section - Newsletter */}
+      {/* Top Section - Newsletter (admin: Footer → Show newsletter block) */}
+      {setting('footer.newsletter.enabled') && (
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 mb-24 grid md:grid-cols-2 gap-12 items-end">
         <div>
-          <p className="label-mono text-xs text-slate-400 mb-6 tracking-widest uppercase">— {t("Newsletter", "ព្រឹត្តិបត្រ")}</p>
+          <p className="label-mono text-xs text-slate-400 mb-6 tracking-widest uppercase">— {t("Newsletter", "ព្រឹត្តិបត្រ", "footer.newsletter")}</p>
           <h2 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-[-0.04em] leading-tight mb-6">
-            {t("JOIN", "ចូលរួមជាមួយ")}<br/>NOIR MTD.
+            {t("JOIN", "ចូលរួមជាមួយ", "footer.join")}<br/>{storeName}.
           </h2>
           <p className="text-slate-400 text-sm max-w-md leading-relaxed">
-            {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។")}
+            {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។", "footer.be_the_first_to_hear_about")}
           </p>
         </div>
         {/* Newsletter sign-up has no backend yet: shown as disabled ("coming soon") instead of silently doing nothing. */}
@@ -32,44 +47,45 @@ export default function Footer() {
               type="email"
               disabled
               aria-disabled="true"
-              placeholder="your@email.com"
+              placeholder={t("your@email.com", "your@email.com", "footer.newsletter_placeholder")}
               className="w-full bg-transparent border-b border-slate-700 py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-slate-500 cursor-not-allowed"
             />
             <button type="button" disabled className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 cursor-not-allowed">
-              {t("Subscribe", "ចុះឈ្មោះ")} <ArrowRight size={14} />
+              {t("Subscribe", "ចុះឈ្មោះ", "footer.subscribe")} <ArrowRight size={14} />
             </button>
           </div>
-          <p className="label-mono text-[10px] text-slate-500 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។")}</p>
+          <p className="label-mono text-[10px] text-slate-500 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។", "footer.newsletter_sign_up_coming_soon")}</p>
         </div>
       </div>
+      )}
 
       {/* Middle Section - Links */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 pb-16 border-b border-slate-900">
         
         {/* Column 1: Brand Info */}
         <div className="md:col-span-1">
-          <h3 className="font-display text-lg tracking-[-0.02em] mb-4 uppercase">NOIR MTD</h3>
+          <h3 className="font-display text-lg tracking-[-0.02em] mb-4 uppercase">{storeName}</h3>
           <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
-            {t("Beauty and skincare, curated by NOIR MTD.", "ផលិតផលសម្ផស្ស និងថែរក្សាស្បែក ជ្រើសរើសដោយ NOIR MTD។")}
+            {t("Beauty and skincare, curated by NOIR MTD.", "ផលិតផលសម្ផស្ស និងថែរក្សាស្បែក ជ្រើសរើសដោយ NOIR MTD។", "footer.beauty_and_skincare_curated_by_noir")}
           </p>
         </div>
         
         {/* Column 2: Shop */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Shop", "ហាង")}</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Shop", "ហាង", "footer.shop")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/shop" className="hover:text-white transition-colors">{t("All Products", "ផលិតផលទាំងអស់")}</Link></li>
-            <li><Link to="/shop?filter=new" className="hover:text-white transition-colors">{t("New Arrivals", "ផលិតផលថ្មី")}</Link></li>
-            <li><Link to="/shop?filter=best" className="hover:text-white transition-colors">{t("Best Sellers", "លក់ដាច់បំផុត")}</Link></li>
+            <li><Link to="/shop" className="hover:text-white transition-colors">{t("All Products", "ផលិតផលទាំងអស់", "footer.all_products")}</Link></li>
+            <li><Link to="/shop?filter=new" className="hover:text-white transition-colors">{t("New Arrivals", "ផលិតផលថ្មី", "footer.new_arrivals")}</Link></li>
+            <li><Link to="/shop?filter=best" className="hover:text-white transition-colors">{t("Best Sellers", "លក់ដាច់បំផុត", "footer.best_sellers")}</Link></li>
           </ul>
         </div>
 
         {/* Column 3: House & Contact */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Company", "ក្រុមហ៊ុន")}</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Company", "ក្រុមហ៊ុន", "footer.company")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង")}</Link></li>
-            <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង")}</Link></li>
+            <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង", "footer.about")}</Link></li>
+            <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង", "footer.contact")}</Link></li>
             {/* Syncing Contact Details */}
             <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
             <li className="font-mono text-xs text-slate-400">{email}</li>
@@ -78,12 +94,12 @@ export default function Footer() {
 
         {/* Column 4: Legal */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Legal", "ច្បាប់")}</h4>
+          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Legal", "ច្បាប់", "footer.legal")}</h4>
           <ul className="space-y-4 text-sm text-slate-300">
-            <li><Link to="/legal#privacy" className="hover:text-white transition-colors">{t("Privacy", "ឯកជនភាព")}</Link></li>
-            <li><Link to="/legal#terms" className="hover:text-white transition-colors">{t("Terms", "លក្ខខណ្ឌ")}</Link></li>
-            <li><Link to="/legal#shipping" className="hover:text-white transition-colors">{t("Shipping", "ការដឹកជញ្ជូន")}</Link></li>
-            <li><Link to="/legal#returns" className="hover:text-white transition-colors">{t("Returns", "ការប្តូរយកវិញ")}</Link></li>
+            <li><Link to="/legal#privacy" className="hover:text-white transition-colors">{t("Privacy", "ឯកជនភាព", "footer.privacy")}</Link></li>
+            <li><Link to="/legal#terms" className="hover:text-white transition-colors">{t("Terms", "លក្ខខណ្ឌ", "footer.terms")}</Link></li>
+            <li><Link to="/legal#shipping" className="hover:text-white transition-colors">{t("Shipping", "ការដឹកជញ្ជូន", "footer.shipping")}</Link></li>
+            <li><Link to="/legal#returns" className="hover:text-white transition-colors">{t("Returns", "ការប្តូរយកវិញ", "footer.returns")}</Link></li>
           </ul>
         </div>
       </div>
@@ -91,19 +107,15 @@ export default function Footer() {
       {/* Bottom Section - Copyright & Socials */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <p className="label-mono text-[10px] text-slate-500 tracking-widest uppercase">
-          © {new Date().getFullYear()} NOIR MTD — {t("All Rights Reserved", "រក្សាសិទ្ធិគ្រប់យ៉ាង")}
+          © {new Date().getFullYear()} {storeName} — {t("All Rights Reserved", "រក្សាសិទ្ធិគ្រប់យ៉ាង", "footer.all_rights_reserved")}
         </p>
         
         <div className="flex items-center gap-6 text-slate-400">
-          <a href={instagramUrl} target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Instagram">
-            <Instagram size={18} />
-          </a>
-          <a href="https://www.facebook.com/profile.php?id=61592560277118" target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Facebook">
-            <Facebook size={18} />
-          </a>
-          <a href="https://t.me/jyongwang" target="_blank" rel="noreferrer" className="hover:text-white transition-colors" title="Telegram">
-            <Send size={18} />
-          </a>
+          {socials.map(({ name, icon: Icon, url }) => (
+            <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors" title={name} aria-label={name}>
+              <Icon size={18} />
+            </a>
+          ))}
         </div>
       </div>
     </footer>

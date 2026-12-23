@@ -23,7 +23,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem, toggleWishlist, isInWishlist, closeDrawer } = /** @type {any} */ (useCart());
-  const { formatPrice, t = (k, d) => d } = /** @type {any} */ (useLocalization() || {});
+  const { formatPrice, t, setting } = /** @type {any} */ (useLocalization());
   const { user } = useAuth(); 
 
   const [selectedVariant, setSelectedVariant] = useState(/** @type {any} */ (null));
@@ -150,7 +150,7 @@ export default function ProductDetail() {
   const discountPct = hasDiscount ? Math.round((1 - selectedVariant.discount_price / selectedVariant.price) * 100) : 0;
   
   const canonicalUrl = `${window.location.origin}/product/${product?.id}`;
-  const localizedTitle = product ? t(product.name, product.name_khmer) : "Product";
+  const localizedTitle = product ? t(product.name, product.name_khmer) : t("Product", "ផលិតផល", "product.title_fallback");
 
   useSEO({
     title: localizedTitle,
@@ -165,7 +165,7 @@ export default function ProductDetail() {
       "image": activeGalleryImages,
       "description": product.overview || product.description,
       "sku": selectedVariant.sku || undefined,
-      "brand": { "@type": "Brand", "name": "NOIR MTD" },
+      "brand": { "@type": "Brand", "name": setting("store.name") },
       "offers": { "@type": "Offer", "url": canonicalUrl, "priceCurrency": "USD", "price": currentPrice, "availability": stockAvailable > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock" }
     } : null
   });
@@ -174,12 +174,16 @@ export default function ProductDetail() {
     return <div className="min-h-[60vh] flex items-center justify-center bg-background"><Spinner /></div>;
   }
   if (!product || !selectedVariant) {
-    return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ")}</Link></div>;
+    return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។", "product.product_not_found")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ", "product.return_to_shop")}</Link></div>;
   }
+
+  const trust1 = t(storeSettings?.product_trust_1 || "", undefined, "product.trust_1");
+  const trust2 = t(storeSettings?.product_trust_2 || "", undefined, "product.trust_2");
+  const trust3 = t(storeSettings?.product_trust_3 || "Authenticated & quality assured", storeSettings?.product_trust_3 ? undefined : "ធានាគុណភាពពិតប្រាកដ", "product.trust_3");
 
   const liked = isInWishlist(product.id);
   const soldOut = stockAvailable <= 0;
-  const lowStock = stockAvailable > 0 && stockAvailable <= 5;
+  const lowStock = stockAvailable > 0 && stockAvailable <= (setting("product.low_stock_threshold") ?? 5);
 
   const handleAdd = () => {
     if (soldOut) return; 
@@ -192,8 +196,8 @@ export default function ProductDetail() {
     <div className="bg-background min-h-screen">
       <div className="border-b hairline">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-4 flex items-center gap-2 label-mono text-muted-foreground text-[10px]">
-          <Link to="/" className="hover:text-foreground">{t("Home", "ទំព័រដើម")}</Link><ChevronRight size={11} />
-          <Link to="/shop" className="hover:text-foreground">{t("Shop", "ទិញទំនិញ")}</Link><ChevronRight size={11} />
+          <Link to="/" className="hover:text-foreground">{t("Home", "ទំព័រដើម", "product.home")}</Link><ChevronRight size={11} />
+          <Link to="/shop" className="hover:text-foreground">{t("Shop", "ទិញទំនិញ", "product.shop")}</Link><ChevronRight size={11} />
           <span className="text-foreground truncate">{localizedTitle}</span>
         </div>
       </div>
@@ -221,25 +225,25 @@ export default function ProductDetail() {
         {/* RIGHT COLUMN: DETAILS & SWATCH SELECTOR */}
         <div className="md:py-2">
           <div className="flex items-center gap-2 mb-3">
-            {product.is_new && <span className="label-mono border hairline px-2 py-1 bg-background">{t("New", "ថ្មី")}</span>}
-            {product.is_best_seller && <span className="label-mono border hairline px-2 py-1 bg-background">{t("Best Seller", "លក់ដាច់បំផុត")}</span>}
+            {product.is_new && <span className="label-mono border hairline px-2 py-1 bg-background">{t("New", "ថ្មី", "product.new")}</span>}
+            {product.is_best_seller && <span className="label-mono border hairline px-2 py-1 bg-background">{t("Best Seller", "លក់ដាច់បំផុត", "product.best_seller")}</span>}
             {hasDiscount && <span className="label-mono bg-foreground text-background px-2 py-1">−{discountPct}%</span>}
-            {b2bPriceOverride !== undefined && <span className="label-mono bg-emerald-700 text-white px-2 py-1 uppercase">{t("Wholesale Rate", "តម្លៃបោះដុំ")}</span>}
+            {b2bPriceOverride !== undefined && <span className="label-mono bg-emerald-700 text-white px-2 py-1 uppercase">{t("Wholesale Rate", "តម្លៃបោះដុំ", "product.wholesale_rate")}</span>}
           </div>
 
           <h1 className="font-display text-3xl md:text-5xl tracking-[-0.04em] leading-[0.95]">{localizedTitle}</h1>
-          <p className="label-mono text-muted-foreground mt-4">SKU: {selectedVariant.sku || "—"}</p>
+          <p className="label-mono text-muted-foreground mt-4">{t("SKU", "SKU", "product.sku")}: {selectedVariant.sku || "—"}</p>
 
           <div className="flex items-baseline gap-3 mt-6">
             <span className="font-mono text-3xl tracking-tight text-foreground">{formatPrice(currentPrice)}</span>
             {(hasDiscount || b2bPriceOverride !== undefined) && <span className="font-mono text-lg text-muted-foreground line-through">{formatPrice(selectedVariant.price)}</span>}
           </div>
-          {hasDiscount && <p className="label-mono text-destructive mt-1">{t("You save", "អ្នកសន្សំបាន")} {formatPrice(selectedVariant.price - currentPrice)} ({discountPct}%)</p>}
+          {hasDiscount && <p className="label-mono text-destructive mt-1">{t("You save", "អ្នកសន្សំបាន", "product.you_save")} {formatPrice(selectedVariant.price - currentPrice)} ({discountPct}%)</p>}
 
           <div className="mt-4 flex items-center gap-2 label-mono">
             <span className={`w-2 h-2 rounded-full ${soldOut ? "bg-destructive" : lowStock ? "bg-amber-500" : "bg-emerald-500"}`} />
             <span className={soldOut ? "text-destructive" : "text-muted-foreground"}>
-              {soldOut ? t("Sold Out", "អស់ពីស្តុក") : lowStock ? t(`Low Stock — ${stockAvailable} left`, `ស្តុកជិតអស់ — នៅសល់ ${stockAvailable}`) : t(`In Stock`, `មានក្នុងស្តុក`)}
+              {soldOut ? t("Sold Out", "អស់ពីស្តុក", "product.sold_out") : lowStock ? t("Low Stock — {count} left", "ស្តុកជិតអស់ — នៅសល់ {count}", "product.low_stock_left", { count: stockAvailable }) : t("In Stock", "មានក្នុងស្តុក", "product.in_stock")}
             </span>
           </div>
 
@@ -247,7 +251,7 @@ export default function ProductDetail() {
           {product.variants?.length > 1 && (
             <div className="mt-8 border-t hairline pt-6">
               <p className="label-mono text-foreground mb-3 font-bold uppercase tracking-wider">
-                {product.variant_label || t("Shade / Option", "ជម្រើស")}: <span className="text-muted-foreground font-normal">{formatVariantLabel(selectedVariant) || selectedVariant.sku}</span>
+                {product.variant_label || t("Shade / Option", "ជម្រើស", "product.shade_option")}: <span className="text-muted-foreground font-normal">{formatVariantLabel(selectedVariant) || selectedVariant.sku}</span>
               </p>
               
               <div className="flex flex-wrap gap-3">
@@ -289,7 +293,7 @@ export default function ProductDetail() {
                       {/* Out of Stock Badge */}
                       {isVariantSoldOut && (
                         <div className="absolute inset-0 bg-foreground/60 flex items-center justify-center">
-                          <span className="text-[9px] font-bold text-background uppercase tracking-wider bg-destructive px-1 py-0.5 rounded">OUT</span>
+                          <span className="text-[9px] font-bold text-background uppercase tracking-wider bg-destructive px-1 py-0.5 rounded">{t("Out", "អស់", "product.variant_out")}</span>
                         </div>
                       )}
                     </button>
@@ -305,23 +309,23 @@ export default function ProductDetail() {
           )}
 
           <div className="mt-6">
-            <p className="label-mono text-muted-foreground mb-3">{t("Quantity", "បរិមាណ")}</p>
+            <p className="label-mono text-muted-foreground mb-3">{t("Quantity", "បរិមាណ", "product.quantity")}</p>
             <div className="inline-flex items-center border hairline bg-background">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={soldOut} className="px-4 py-3 hover:bg-muted disabled:opacity-50" aria-label="Decrease"><Minus size={14} /></button>
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={soldOut} className="px-4 py-3 hover:bg-muted disabled:opacity-50" aria-label={t("Decrease", "បន្ថយ", "product.decrease")}><Minus size={14} /></button>
               <span className="px-6 font-mono text-sm text-foreground">{qty}</span>
-              <button onClick={() => setQty((q) => Math.min(Math.max(1, stockAvailable), q + 1))} disabled={soldOut} className="px-4 py-3 hover:bg-muted disabled:opacity-50" aria-label="Increase"><Plus size={14} /></button>
+              <button onClick={() => setQty((q) => Math.min(Math.max(1, stockAvailable), q + 1))} disabled={soldOut} className="px-4 py-3 hover:bg-muted disabled:opacity-50" aria-label={t("Increase", "បន្ថែម", "product.increase")}><Plus size={14} /></button>
             </div>
           </div>
 
           <div className="mt-8 space-y-3">
             <button onClick={handleAdd} disabled={soldOut} className="w-full bg-foreground text-background py-4 label-mono flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-40">
-              <ShoppingBag size={15} /> {soldOut ? t("Out of Stock", "អស់ពីស្តុក") : t("Add to Bag", "បន្ថែមទៅកាបូប")}
+              <ShoppingBag size={15} /> {soldOut ? t("Out of Stock", "អស់ពីស្តុក", "product.out_of_stock") : t("Add to Bag", "បន្ថែមទៅកាបូប", "product.add_to_bag")}
             </button>
             <div className="grid grid-cols-[1fr_auto] gap-3">
               <button onClick={() => { handleAdd(); closeDrawer(); navigate("/checkout"); }} disabled={soldOut} className="border border-foreground bg-background text-foreground py-4 label-mono hover:bg-foreground hover:text-background transition-colors disabled:opacity-40">
-                {t("Buy Now", "ទិញឥឡូវនេះ")}
+                {t("Buy Now", "ទិញឥឡូវនេះ", "product.buy_now")}
               </button>
-              <button onClick={() => toggleWishlist(product.id)} aria-label="Wishlist" className="border hairline bg-background px-5 flex items-center justify-center hover:border-foreground transition-colors">
+              <button onClick={() => toggleWishlist(product.id)} aria-label={t("Save to wishlist", "រក្សាទុកក្នុងបញ្ជីប្រាថ្នា", "product.save_to_wishlist")} className="border hairline bg-background px-5 flex items-center justify-center hover:border-foreground transition-colors">
                 <Heart size={16} fill={liked ? "currentColor" : "none"} className="text-foreground" />
               </button>
             </div>
@@ -329,7 +333,7 @@ export default function ProductDetail() {
 
           <div className="mt-8 border-t hairline pt-6">
             <button onClick={() => setDescOpen((o) => !o)} aria-expanded={descOpen} className="flex items-center justify-between w-full label-mono text-foreground">
-              <span>{t("Description", "ការពិពណ៌នា")}</span><Plus size={14} className={`transition-transform ${descOpen ? "rotate-45" : ""}`} />
+              <span>{t("Description", "ការពិពណ៌នា", "product.description")}</span><Plus size={14} className={`transition-transform ${descOpen ? "rotate-45" : ""}`} />
             </button>
             {descOpen && (product.description || product.overview || product.overview_khmer) && (
               <p className="text-sm text-muted-foreground leading-relaxed mt-4 inertia-fade whitespace-pre-line">
@@ -341,19 +345,20 @@ export default function ProductDetail() {
           {/* TASK 4: Editable Trust Badges */}
           <div className="mt-8 space-y-3 border-t hairline pt-6">
             {/* Shipping / returns lines only show when set in admin (no invented policy fallbacks). */}
-            {storeSettings?.product_trust_1 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Truck size={16} /> {storeSettings.product_trust_1}</div>}
-            {storeSettings?.product_trust_2 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><RotateCcw size={16} /> {storeSettings.product_trust_2}</div>}
-            <div className="flex items-center gap-3 text-sm text-muted-foreground"><Shield size={16} /> {storeSettings?.product_trust_3 || t("Authenticated & quality assured", "ធានាគុណភាពពិតប្រាកដ")}</div>
+            {/* Admin: Product page → trust lines (falls back to store settings product_trust_1..3). Empty lines are hidden. */}
+            {trust1 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Truck size={16} /> {trust1}</div>}
+            {trust2 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><RotateCcw size={16} /> {trust2}</div>}
+            {trust3 && <div className="flex items-center gap-3 text-sm text-muted-foreground"><Shield size={16} /> {trust3}</div>}
           </div>
         </div>
       </div>
 
-      {related.length > 0 && (
+      {setting("product.related.enabled") !== false && related.length > 0 && (
         <section className="border-t hairline py-16 md:py-24">
           <div className="max-w-[1400px] mx-auto px-4 md:px-8">
             <Reveal className="mb-10">
-              <p className="label-mono text-muted-foreground mb-3">— {t("Continue", "បន្ត")}</p>
-              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("You May Also Covet.", "អ្នកប្រហែលជាចូលចិត្តផងដែរ។")}</h2>
+              <p className="label-mono text-muted-foreground mb-3">— {t("Continue", "បន្ត", "product.continue")}</p>
+              <h2 className="font-display text-4xl md:text-6xl tracking-[-0.04em]">{t("You May Also Covet.", "អ្នកប្រហែលជាចូលចិត្តផងដែរ។", "product.you_may_also_covet")}</h2>
             </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-10">
               {related.map((/** @type {any} */ p, /** @type {number} */ i) => (
