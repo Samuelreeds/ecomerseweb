@@ -14,8 +14,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts, formatVariantLabel } from "@/lib/product-pricing";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
-import { wholesaleTier, wholesaleUnitPrice } from "@/lib/wholesale";
-import { useSalePricing } from "@/lib/promotions";
+import { wholesaleTier, wholesaleUnitPrice, packRuleQuantity } from "@/lib/wholesale";
+import { useSalePricing, promoName } from "@/lib/promotions";
 import CampaignCountdown from "@/components/store/CampaignCountdown";
 import Spinner from "@/components/store/Spinner";
 
@@ -26,7 +26,7 @@ export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem, toggleWishlist, isInWishlist, closeDrawer } = /** @type {any} */ (useCart());
-  const { formatPrice, t, setting } = /** @type {any} */ (useLocalization());
+  const { formatPrice, t, setting, language } = /** @type {any} */ (useLocalization());
   const { user } = useAuth(); 
 
   const [selectedVariant, setSelectedVariant] = useState(/** @type {any} */ (null));
@@ -239,7 +239,7 @@ export default function ProductDetail() {
           {hasDiscount && <p className="label-mono text-destructive mt-1">{t("You save", "អ្នកសន្សំបាន", "product.you_save")} {formatPrice(basePrice - currentPrice)} ({discountPct}%)</p>}
           {priced.sale && (
             <p className="label-mono text-muted-foreground mt-1">
-              {priced.sale.name}
+              {promoName(priced.sale, language)}
               {priced.sale.show_countdown && priced.sale.ends_at && <> · <CampaignCountdown endsAt={priced.sale.ends_at} /></>}
             </p>
           )}
@@ -252,6 +252,13 @@ export default function ProductDetail() {
                   ? t("{tier} price on orders of {packs}+ packs", "តម្លៃ {tier} សម្រាប់ការបញ្ជាទិញ {packs}+ កញ្ចប់", "product.wholesale_min", { tier: tier.name, packs: tier.minPacks })
                   : t("{tier} price", "តម្លៃ {tier}", "product.wholesale_tier_price", { tier: tier.name })}
               </span>
+              {(tier.minPerProduct > 0 || tier.caseSize > 1) && (
+                <span className="basis-full text-muted-foreground text-xs">
+                  {tier.caseSize > 1
+                    ? t("Order at least {min} of this product, in cases of {case}.", "បញ្ជាទិញផលិតផលនេះយ៉ាងហោចណាស់ {min} ជាកេសនៃ {case}។", "product.wholesale_pack_rule_case", { min: packRuleQuantity(1, tier), case: tier.caseSize })
+                    : t("Order at least {min} of this product.", "បញ្ជាទិញផលិតផលនេះយ៉ាងហោចណាស់ {min}។", "product.wholesale_pack_rule_min", { min: tier.minPerProduct })}
+                </span>
+              )}
             </p>
           )}
 

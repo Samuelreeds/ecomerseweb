@@ -10,29 +10,67 @@ import autoTable from "jspdf-autotable";
 import { formatVariantLabel } from "@/lib/product-pricing";
 import Spinner from "@/components/store/Spinner";
 import { toast } from "@/components/ui/use-toast";
+import { orderPayment, termsSummaryEn } from "@/lib/order-payment";
 
 /** @type {any} */
 const Image = BaseImage;
 
 const FULFILMENT_STEPS = ["Unconfirmed", "Picking", "Packed", "Shipped / Out for Delivery", "Delivered"];
 
-const generateInvoicePDF = (/** @type {any} */ order, /** @type {any} */ formatPrice) => {
-  const isPaid = ['Paid', 'Refunded', 'Partially Refunded'].includes(order.payment_status);
-  const amountPaid = isPaid ? order.grand_total : 0;
-  const amountDue = isPaid ? 0 : order.grand_total;
+// Colours of the "send a receipt" box: urgent (rejected / overdue), action needed, or not yet due
+const TONES = {
+  rose: { box: "bg-rose-50 border-rose-200", title: "text-rose-800", text: "text-rose-700", button: "bg-rose-500 hover:bg-rose-600" },
+  amber: { box: "bg-amber-50 border-amber-200", title: "text-amber-800", text: "text-amber-700", button: "bg-amber-500 hover:bg-amber-600" },
+  slate: { box: "bg-slate-50 border-slate-200", title: "text-slate-800", text: "text-slate-600", button: "bg-slate-700 hover:bg-slate-800" },
+};
+
+// The store logo (admin: Store → Logo image) as a PNG data URL for the PDFs; null if it can't be loaded
+const loadLogo = async (/** @type {string} */ src) => {
+  if (!src) return null;
+  try {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.src = src;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext("2d").drawImage(img, 0, 0);
+    return { data: canvas.toDataURL("image/png"), ratio: img.naturalWidth / img.naturalHeight };
+  } catch {
+    return null;
+  }
+};
+
+// Logo and company name at the top left, document type at the top right
+const drawPdfHeader = (/** @type {any} */ doc, /** @type {any} */ logo, /** @type {string} */ docType) => {
+  if (logo) {
+    const h = 10;
+    doc.addImage(logo.data, "PNG", 14, 11, Math.min(h * logo.ratio, 60), h, undefined, "FAST"); // FAST = compressed
+    doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.text("NOIR MTD CO., LTD.", 14, 27);
+  } else {
+    doc.setFontSize(24); doc.setFont("helvetica", "bold"); doc.text("NOIR MTD CO., LTD.", 14, 22);
+  }
+  doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(100);
+  doc.text(docType, 195, 22, { align: "right" });
+};
+
+const generateInvoicePDF = async (/** @type {any} */ order, /** @type {any} */ formatPrice, /** @type {string} */ logoSrc) => {
+  // Deposit orders (release 12) count the verified deposit as paid
+  const pay = orderPayment(order);
+  const amountPaid = pay.paid;
+  const amountDue = pay.due;
 
   const doc = new jsPDF();
-  
-  doc.setFontSize(24); doc.setFont("helvetica", "bold"); doc.text("NOIR MTD CO., LTD.", 14, 22);
-  doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(100);
-  doc.text("TAX INVOICE", 195, 22, { align: "right" });
+  drawPdfHeader(doc, await loadLogo(logoSrc), "TAX INVOICE");
   
   doc.setTextColor(0);
   doc.text(`Invoice No: ${order.invoice_number || 'N/A'}`, 14, 34);
   doc.text(`Order Ref: MA-${order.id.slice(-8).toUpperCase()}`, 14, 40);
   doc.text(`Date: ${new Date(order.created_at).toLocaleDateString()}`, 14, 46);
   doc.text(`Payment: ${order.payment_method === 'qr' ? 'Bank Transfer' : 'Cash on Delivery'}`, 14, 52);
-  
+  if (pay.terms) doc.text(`Terms: ${termsSummaryEn(pay)}`, 14, 58);
+
   doc.setFont("helvetica", "bold"); doc.text("Billed To:", 120, 34);
   doc.setFont("helvetica", "normal");
   doc.text(order.shipping_address?.name || "N/A", 120, 40);
@@ -74,15 +112,12 @@ const generateInvoicePDF = (/** @type {any} */ order, /** @type {any} */ formatP
   doc.save(`${order.invoice_number || 'Invoice'}.pdf`);
 };
 
-const generateCreditNotePDF = (/** @type {any} */ order, /** @type {any} */ returnRecord, /** @type {any} */ formatPrice) => {
+const generateCreditNotePDF = async (/** @type {any} */ order, /** @type {any} */ returnRecord, /** @type {any} */ formatPrice, /** @type {string} */ logoSrc) => {
   const item = order.items.find((/** @type {any} */ i) => i.id === returnRecord.order_item_id);
   const refundValue = item.price * returnRecord.quantity;
 
   const doc = new jsPDF();
-  
-  doc.setFontSize(24); doc.setFont("helvetica", "bold"); doc.text("NOIR MTD CO., LTD.", 14, 22);
-  doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(100);
-  doc.text("CREDIT NOTE", 195, 22, { align: "right" });
+  drawPdfHeader(doc, await loadLogo(logoSrc), "CREDIT NOTE");
   
   doc.setTextColor(0);
   doc.text(`Credit Note No: ${returnRecord.credit_note_number || 'N/A'}`, 14, 34);
@@ -113,7 +148,7 @@ const generateCreditNotePDF = (/** @type {any} */ order, /** @type {any} */ retu
 
 export default function AccountOrders() {
   const { user } = /** @type {any} */ (useOutletContext());
-  const { formatPrice, t } = /** @type {any} */ (useLocalization());
+  const { formatPrice, t, setting } = /** @type {any} */ (useLocalization());
   // Order status values come from the database; their display text is editable (Customer account – Orders).
   const statusLabel = (/** @type {string} */ status) => ({
     "Unconfirmed": t("Unconfirmed", "មិនទាន់បញ្ជាក់", "account.orders.status_unconfirmed"),
@@ -128,6 +163,8 @@ export default function AccountOrders() {
     "Unpaid": t("Unpaid", "មិនទាន់បង់", "account.orders.pay_unpaid"),
     "Pending Verification": t("Pending Verification", "រង់ចាំការផ្ទៀងផ្ទាត់", "account.orders.pay_pending"),
     "Paid": t("Paid", "បានបង់", "account.orders.pay_paid"),
+    "Deposit Paid": t("Deposit Paid", "បានបង់ប្រាក់កក់", "account.orders.pay_deposit_paid"),
+    "Expired": t("Expired", "ផុតកំណត់", "account.orders.pay_expired"),
     "Failed": t("Failed", "បរាជ័យ", "account.orders.pay_failed"),
     "Refunded": t("Refunded", "បានសងប្រាក់វិញ", "account.orders.pay_refunded"),
     "Partially Refunded": t("Partially Refunded", "បានសងប្រាក់វិញមួយផ្នែក", "account.orders.pay_partially_refunded"),
@@ -240,9 +277,45 @@ export default function AccountOrders() {
             const currentStepIndex = dynamicSteps.indexOf(o.fulfilment_status || "Unconfirmed");
             
             const isCancelled = o.fulfilment_status === "Cancelled" || o.commercial_status === "Cancelled";
-            const needsReceipt = o.payment_method === 'qr' && (o.payment_status === 'Unpaid' || o.payment_status === 'Failed');
-            
-            const isPaid = ['Paid', 'Refunded', 'Partially Refunded'].includes(o.payment_status);
+            // Payment stage: whole order, deposit, or balance (wholesale terms, release 12)
+            const pay = orderPayment(o);
+            const isPaid = pay.stage === 'paid';
+            const failed = o.payment_status === 'Failed';
+            // A receipt can be sent while nothing is waiting for verification. A rejected receipt
+            // (Failed) can be replaced; an order the customer cancelled cannot be paid.
+            const receiptStep = o.payment_method === 'qr' && o.fulfilment_status !== 'Cancelled'
+              && ['Unpaid', 'Failed', 'Deposit Paid'].includes(o.payment_status) && !isPaid ? pay.stage : null;
+            const dueDateText = pay.dueDate ? pay.dueDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : null;
+            const box = receiptStep === 'full' ? {
+              tone: failed ? 'rose' : 'amber',
+              title: failed ? t("Verification Failed", "ការផ្ទៀងផ្ទាត់បរាជ័យ", "account.orders.verification_failed") : t("Action Required", "តម្រូវឱ្យមានសកម្មភាព", "account.orders.action_required"),
+              text: failed
+                ? t("Your previous receipt was rejected. Please upload a valid KHQR payment receipt.", "បង្កាន់ដៃមុនរបស់អ្នកត្រូវបានបដិសេធ។ សូមបញ្ចូលបង្កាន់ដៃបង់ប្រាក់ KHQR ដែលត្រឹមត្រូវ។", "account.orders.receipt_rejected")
+                : t("Your order is on hold. Please upload your KHQR bank transfer receipt.", "ការបញ្ជាទិញរបស់អ្នកកំពុងរង់ចាំ។ សូមបញ្ចូលបង្កាន់ដៃផ្ទេរប្រាក់ KHQR របស់អ្នក។", "account.orders.receipt_needed"),
+              button: t("Upload Receipt Now", "បញ្ចូលបង្កាន់ដៃឥឡូវនេះ", "account.orders.upload_receipt"),
+            } : receiptStep === 'deposit' ? {
+              tone: failed ? 'rose' : 'amber',
+              title: failed ? t("Verification Failed", "ការផ្ទៀងផ្ទាត់បរាជ័យ", "account.orders.verification_failed") : t("Pay your deposit", "បង់ប្រាក់កក់របស់អ្នក", "account.orders.deposit_needed_title"),
+              text: failed
+                ? t("Your deposit receipt was rejected. Please upload a valid KHQR receipt for {amount}.", "បង្កាន់ដៃប្រាក់កក់របស់អ្នកត្រូវបានបដិសេធ។ សូមបញ្ចូលបង្កាន់ដៃ KHQR ដែលត្រឹមត្រូវសម្រាប់ {amount}។", "account.orders.deposit_rejected", { amount: formatPrice(pay.deposit) })
+                : t("Your order is on hold until the deposit is paid. Upload your KHQR receipt for {amount}.", "ការបញ្ជាទិញរបស់អ្នកកំពុងរង់ចាំរហូតដល់ប្រាក់កក់ត្រូវបានបង់។ សូមបញ្ចូលបង្កាន់ដៃ KHQR សម្រាប់ {amount}។", "account.orders.deposit_needed", { amount: formatPrice(pay.deposit) }),
+              button: t("Upload Deposit Receipt", "បញ្ចូលបង្កាន់ដៃប្រាក់កក់", "account.orders.upload_deposit_receipt"),
+            } : receiptStep === 'balance' ? {
+              tone: pay.overdue ? 'rose' : pay.dueDate ? 'amber' : 'slate',
+              title: pay.overdue
+                ? t("Balance overdue", "ប្រាក់នៅសល់ហួសកំណត់", "account.orders.balance_overdue")
+                : dueDateText
+                  ? t("Balance due {date}", "ប្រាក់នៅសល់ត្រូវបង់ត្រឹម {date}", "account.orders.balance_due_date", { date: dueDateText })
+                  : pay.creditDays > 0
+                    ? t("Balance due {days} days after delivery", "ប្រាក់នៅសល់ត្រូវបង់ {days} ថ្ងៃបន្ទាប់ពីដឹកដល់", "account.orders.balance_due_after_delivery", { days: pay.creditDays })
+                    : t("Balance due on delivery", "ប្រាក់នៅសល់ត្រូវបង់នៅពេលដឹកដល់", "account.orders.balance_due_on_delivery"),
+              text: t("Upload your KHQR receipt for the balance of {amount}.", "សូមបញ្ចូលបង្កាន់ដៃ KHQR សម្រាប់ប្រាក់នៅសល់ {amount}។", "account.orders.balance_upload_text", { amount: formatPrice(pay.due) }),
+              button: t("Upload Balance Receipt", "បញ្ចូលបង្កាន់ដៃប្រាក់នៅសល់", "account.orders.upload_balance_receipt"),
+            } : null;
+            const pendingNow = o.payment_status === 'Pending Verification';
+            const rowStatus = (/** @type {boolean} */ paidPart, /** @type {boolean} */ pendingPart) => paidPart
+              ? paymentLabel('Paid')
+              : pendingPart ? paymentLabel('Pending Verification') : t("Due", "ត្រូវបង់", "account.orders.row_due");
             const canCancel = !isCancelled && o.payment_status === 'Unpaid' && o.fulfilment_status === 'Unconfirmed';
 
             return (
@@ -264,7 +337,7 @@ export default function AccountOrders() {
                       {statusLabel(o.fulfilment_status || "Unconfirmed")}
                     </span>
                     <span className={`label-mono text-[8px] uppercase ${
-                      isPaid ? 'text-emerald-600' : o.payment_status === 'Failed' ? 'text-rose-600' : 'text-amber-600'
+                      isPaid ? 'text-emerald-600' : failed || pay.overdue ? 'text-rose-600' : o.payment_status === 'Deposit Paid' ? 'text-sky-700' : 'text-amber-600'
                     }`}>
                       {t("Pay: {status}", "ការបង់ប្រាក់៖ {status}", "account.orders.payment_status", { status: paymentLabel(o.payment_status || "Unpaid") })}
                     </span>
@@ -317,7 +390,7 @@ export default function AccountOrders() {
                         <div className="flex items-center justify-between border-b hairline pb-2 mb-4">
                           <p className="label-mono text-muted-foreground text-[9px] uppercase">{t("Order Items", "មុខទំនិញ", "account.orders.order_items")}</p>
                           {o.invoice_number && (
-                            <button onClick={() => generateInvoicePDF(o, formatPrice)} className="flex items-center gap-1.5 label-mono text-[9px] font-bold uppercase text-foreground hover:opacity-70 transition-opacity">
+                            <button onClick={() => generateInvoicePDF(o, formatPrice, setting("store.logo"))} className="flex items-center gap-1.5 label-mono text-[9px] font-bold uppercase text-foreground hover:opacity-70 transition-opacity">
                               <Download size={12} /> {t("Invoice", "វិក្កយបត្រ", "account.orders.invoice")}: {o.invoice_number}
                             </button>
                           )}
@@ -348,7 +421,7 @@ export default function AccountOrders() {
                                   <p className="text-xs font-bold text-red-800">{t("Return Processed", "ការបង្វិលត្រូវបានដំណើរការ", "account.orders.return_processed")}</p>
                                   <p className="text-[9px] text-red-600 uppercase">{t("Qty", "ចំនួន", "account.orders.qty")}: {ret.quantity}</p>
                                 </div>
-                                <button onClick={() => generateCreditNotePDF(o, ret, formatPrice)} className="text-[10px] font-bold uppercase flex items-center gap-1 bg-white text-red-700 border border-red-200 px-2 py-1 rounded shadow-sm hover:bg-red-50 transition-colors">
+                                <button onClick={() => generateCreditNotePDF(o, ret, formatPrice, setting("store.logo"))} className="text-[10px] font-bold uppercase flex items-center gap-1 bg-white text-red-700 border border-red-200 px-2 py-1 rounded shadow-sm hover:bg-red-50 transition-colors">
                                   <FileMinus size={12}/> CN: {ret.credit_note_number}
                                 </button>
                               </div>
@@ -360,29 +433,39 @@ export default function AccountOrders() {
                       {/* Info Column */}
                       <div className="space-y-6 md:border-l hairline md:pl-8">
                         
-                        {needsReceipt ? (
-                          <div className={`border p-4 rounded-md ${o.payment_status === 'Failed' ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'}`}>
-                            <p className={`text-xs font-bold uppercase flex items-center gap-2 mb-1 ${o.payment_status === 'Failed' ? 'text-rose-800' : 'text-amber-800'}`}>
-                              <AlertCircle size={14} /> {o.payment_status === 'Failed' ? t("Verification Failed", "ការផ្ទៀងផ្ទាត់បរាជ័យ", "account.orders.verification_failed") : t("Action Required", "តម្រូវឱ្យមានសកម្មភាព", "account.orders.action_required")}
+                        {box && (
+                          <div className={`border p-4 rounded-md ${TONES[box.tone].box}`}>
+                            <p className={`text-xs font-bold uppercase flex items-center gap-2 mb-1 ${TONES[box.tone].title}`}>
+                              {box.tone === 'slate' ? <CreditCard size={14} /> : <AlertCircle size={14} />} {box.title}
                             </p>
-                            <p className={`text-[10px] mb-3 ${o.payment_status === 'Failed' ? 'text-rose-700' : 'text-amber-700'}`}>
-                              {o.payment_status === 'Failed'
-                                ? t("Your previous receipt was rejected. Please upload a valid KHQR payment receipt.", "បង្កាន់ដៃមុនរបស់អ្នកត្រូវបានបដិសេធ។ សូមបញ្ចូលបង្កាន់ដៃបង់ប្រាក់ KHQR ដែលត្រឹមត្រូវ។", "account.orders.receipt_rejected")
-                                : t("Your order is on hold. Please upload your KHQR bank transfer receipt.", "ការបញ្ជាទិញរបស់អ្នកកំពុងរង់ចាំ។ សូមបញ្ចូលបង្កាន់ដៃផ្ទេរប្រាក់ KHQR របស់អ្នក។", "account.orders.receipt_needed")}
-                            </p>
+                            <p className={`text-[10px] mb-3 ${TONES[box.tone].text}`}>{box.text}</p>
                             <div className="relative">
                               <input type="file" accept="image/*" onChange={(e) => handleUploadReceipt(e, o.id)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" disabled={uploadingReceipt === o.id} />
-                              <button disabled={uploadingReceipt === o.id} className={`w-full flex items-center justify-center gap-2 text-white text-[10px] uppercase font-bold py-2 rounded transition-colors disabled:opacity-50 ${o.payment_status === 'Failed' ? 'bg-rose-500 hover:bg-rose-600' : 'bg-amber-500 hover:bg-amber-600'}`}>
-                                <UploadCloud size={14} /> {uploadingReceipt === o.id ? t("Uploading...", "កំពុងបញ្ចូល...", "account.orders.uploading") : t("Upload Receipt Now", "បញ្ចូលបង្កាន់ដៃឥឡូវនេះ", "account.orders.upload_receipt")}
+                              <button disabled={uploadingReceipt === o.id} className={`w-full flex items-center justify-center gap-2 text-white text-[10px] uppercase font-bold py-2 rounded transition-colors disabled:opacity-50 ${TONES[box.tone].button}`}>
+                                <UploadCloud size={14} /> {uploadingReceipt === o.id ? t("Uploading...", "កំពុងបញ្ចូល...", "account.orders.uploading") : box.button}
                               </button>
                             </div>
                           </div>
-                        ) : (
+                        )}
+
+                        {(!box || pay.terms) && (
                           <div className="bg-slate-50 border hairline p-4 rounded-md shadow-sm space-y-2">
                             <p className="label-mono text-slate-500 text-[9px] mb-2 uppercase flex items-center gap-1.5"><CreditCard size={12}/> {t("Financial Summary", "សេចក្តីសង្ខេបហិរញ្ញវត្ថុ", "account.orders.financial_summary")}</p>
                             <div className="flex justify-between text-sm"><span className="text-slate-500">{t("Invoice Total", "សរុប", "account.orders.invoice_total")}:</span><span className="font-bold text-slate-900">{formatPrice(o.total)}</span></div>
-                            <div className="flex justify-between text-sm text-emerald-700"><span className="font-medium">{t("Amount Paid", "ប្រាក់បានបង់", "account.orders.amount_paid")}:</span><span className="font-bold">{isPaid ? formatPrice(o.total) : formatPrice(0)}</span></div>
-                            <div className="flex justify-between text-sm text-rose-600 border-t hairline pt-2"><span className="font-medium">{t("Amount Due", "ប្រាក់ជំពាក់", "account.orders.amount_due")}:</span><span className="font-bold">{isPaid ? formatPrice(0) : formatPrice(o.total)}</span></div>
+                            {pay.terms && pay.deposit > 0 && (
+                              <div className="flex justify-between gap-3 text-xs text-slate-600">
+                                <span>{t("Deposit ({pct}%)", "ប្រាក់កក់ ({pct}%)", "account.orders.deposit_row", { pct: Math.round(pay.depositPct * 100) })}</span>
+                                <span className="text-right"><span className="font-mono">{formatPrice(pay.deposit)}</span> · {rowStatus(pay.depositPaid || isPaid, pendingNow && pay.stage === 'deposit')}</span>
+                              </div>
+                            )}
+                            {pay.terms && (
+                              <div className="flex justify-between gap-3 text-xs text-slate-600">
+                                <span>{t("Balance", "ប្រាក់នៅសល់", "account.orders.balance_row")}</span>
+                                <span className="text-right"><span className="font-mono">{formatPrice(pay.balance)}</span> · {rowStatus(isPaid, pendingNow && pay.stage === 'balance')}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between text-sm text-emerald-700"><span className="font-medium">{t("Amount Paid", "ប្រាក់បានបង់", "account.orders.amount_paid")}:</span><span className="font-bold">{formatPrice(pay.paid)}</span></div>
+                            <div className="flex justify-between text-sm text-rose-600 border-t hairline pt-2"><span className="font-medium">{t("Amount Due", "ប្រាក់ជំពាក់", "account.orders.amount_due")}:</span><span className="font-bold">{formatPrice(pay.due)}</span></div>
                           </div>
                         )}
 

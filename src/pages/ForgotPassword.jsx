@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLocalization } from "@/lib/localization-context";
 
@@ -11,7 +11,6 @@ export default function ForgotPassword() {
 
   return (
     <AuthLayout
-      icon={MessageCircle}
       title={t("Reset password", "កំណត់ពាក្យសម្ងាត់ឡើងវិញ", "auth.forgot.title")}
       subtitle={t("Contact support to regain access", "ទាក់ទងផ្នែកជំនួយ ដើម្បីចូលគណនីវិញ", "auth.forgot.subtitle")}
       footer={

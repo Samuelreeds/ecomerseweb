@@ -124,9 +124,19 @@ export function CartProvider({ children }) {
     setWishlist((/** @type {string[]} */ prev) => prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]);
   }, []);
 
-  // Wholesale: once the order meets the tier minimum, every line gets the tier price.
+  // Wholesale: once the order meets the tier's rules, every line gets the tier price.
   // Same rule as checkout on the server (lib/wholesale.js).
   const wholesale = useMemo(() => priceCartWholesale(items, wholesaleTier(user)), [items, user]);
+
+  // Sets every product that breaks the tier's pack rules to the quantity that meets them.
+  // A product without enough stock for that is left as it is; returns those names.
+  const fixWholesaleQuantities = useCallback(() => {
+    const fixes = wholesale?.fixes || [];
+    const short = fixes.filter((f) => f.suggested > (f.maxStock ?? Infinity));
+    const want = new Map(fixes.filter((f) => !short.includes(f)).map((f) => [f.key, f.suggested]));
+    if (want.size) setItems((/** @type {any[]} */ prev) => prev.map((i) => (want.has(i.key) ? { ...i, quantity: want.get(i.key) } : i)));
+    return short.map((f) => f.name);
+  }, [wholesale]);
 
   const mappedItems = useMemo(() => {
     if (!wholesale?.eligible) return items;
@@ -146,8 +156,9 @@ export function CartProvider({ children }) {
   const value = useMemo(() => ({
     items: mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer,
     addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt, promoCode, setPromoCode,
+    fixWholesaleQuantities,
     isInWishlist: (/** @type {string} */ id) => wishlist.includes(id),
-  }), [mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer, addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt, promoCode, setPromoCode]);
+  }), [mappedItems, wishlist, drawerOpen, openDrawer, closeDrawer, addItem, removeItem, updateQty, clearCart, toggleWishlist, totals, cartExpiresAt, promoCode, setPromoCode, fixWholesaleQuantities]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

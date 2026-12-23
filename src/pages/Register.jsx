@@ -6,7 +6,7 @@ import { ensureProfile } from "@/lib/AuthContext";
 import { Button as BaseButton } from "@/components/ui/button";
 import { Input as BaseInput } from "@/components/ui/input";
 import { Label as BaseLabel } from "@/components/ui/label";
-import { UserPlus, Mail, Lock, Phone, User, Loader2 } from "lucide-react";
+import { Mail, Lock, Phone, User, Loader2 } from "lucide-react";
 import BaseAuthLayout from "@/components/AuthLayout";
 import { useLocalization } from "@/lib/localization-context";
 
@@ -87,7 +87,6 @@ export default function Register() {
 
   return (
     <AuthLayout
-      icon={UserPlus}
       title={t("Create your account", "បង្កើតគណនីរបស់អ្នក", "auth.register.title")}
       subtitle={t("Sign up to get started", "ចុះឈ្មោះដើម្បីចាប់ផ្តើម", "auth.register.subtitle")}
       footer={

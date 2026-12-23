@@ -92,7 +92,7 @@ export default function CartDrawer() {
             </div>
 
             <div className="border-t hairline px-6 py-5 space-y-3">
-              <WholesaleCartNote wholesale={totals.wholesale} />
+              <WholesaleCartNote wholesale={totals.wholesale} terms={quote?.payment_terms} />
               <div className="flex justify-between label-mono text-muted-foreground">
                 <span>{t("Subtotal", "សរុបរង", "cart.subtotal")}</span><span className="font-mono text-foreground">{formatPrice(quote ? Number(quote.subtotal) : totals.subtotal)}</span>
               </div>

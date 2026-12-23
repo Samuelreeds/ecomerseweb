@@ -64,7 +64,8 @@ export default function Footer() {
         
         {/* Column 1: Brand Info */}
         <div className="md:col-span-1">
-          <h3 className="font-display text-lg tracking-[-0.02em] mb-4 uppercase">{storeName}</h3>
+          {/* The logo is dark; brightness-0 + invert shows it white on the black footer */}
+          <img src={setting('store.logo')} alt={storeName} className="h-7 w-auto object-contain mb-5 brightness-0 invert" />
           <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
             {t("Beauty and skincare, curated by NOIR MTD.", "ផលិតផលសម្ផស្ស និងថែរក្សាស្បែក ជ្រើសរើសដោយ NOIR MTD។", "footer.beauty_and_skincare_curated_by_noir")}
           </p>

@@ -6,6 +6,7 @@ import { Gift, Tag, Truck, X } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { useLocalization } from "@/lib/localization-context";
 import { codeMessage } from "@/lib/cart-quote";
+import { promoName } from "@/lib/promotions";
 
 /** A cart line's price: the server's line total, with the regular price crossed out on sale. */
 export function LinePrice({ line, fallback }) {
@@ -23,7 +24,7 @@ export function LinePrice({ line, fallback }) {
 
 /** Sale savings note, order discounts and the free gift. */
 export function PromoLines({ quote }) {
-  const { formatPrice, t } = useLocalization();
+  const { formatPrice, t, language } = useLocalization();
   if (!quote) return null;
   const orderLevel = (quote.applied || []).filter((a) => a.level === "order");
   const savings = Number(quote.item_savings) || 0;
@@ -36,7 +37,7 @@ export function PromoLines({ quote }) {
       )}
       {orderLevel.map((a) => (
         <div key={a.id} className="flex justify-between label-mono text-emerald-700">
-          <span className="truncate pr-3">{a.name}{a.code ? ` · ${a.code}` : ""}</span>
+          <span className="truncate pr-3">{promoName(a, language)}{a.code ? ` · ${a.code}` : ""}</span>
           <span className="font-mono">−{formatPrice(Number(a.amount) || 0)}</span>
         </div>
       ))}

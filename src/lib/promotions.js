@@ -35,6 +35,10 @@ export function usePromotions() {
   return useMemo(() => data.filter((p) => !p.ends_at || new Date(p.ends_at).getTime() > now), [data, now]);
 }
 
+/** A campaign's name in the shopper's language: name_km (release 12) in Khmer when set, else name. */
+export const promoName = (p, language) =>
+  (language === "KH" && String(p?.name_km || "").trim() ? p.name_km : p?.name) || "";
+
 /** Approved wholesale customers keep their wholesale price and get no campaigns (same as checkout). */
 export const isWholesaleMember = (user) => user?.wholesale?.status === "approved" && !!user?.wholesale?.tier?.active;
 

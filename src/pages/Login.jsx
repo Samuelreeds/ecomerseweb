@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLocalization } from "@/lib/localization-context";
 
@@ -123,7 +123,6 @@ export default function Login() {
 
   return (
     <AuthLayout
-      icon={LogIn}
       title={t("Welcome back", "សូមស្វាគមន៍ការត្រឡប់មកវិញ", "auth.login.title")}
       subtitle={isAdminRoute ? "Admin Portal Login" : t("Log in to your account", "ចូលគណនីរបស់អ្នក", "auth.login.subtitle")}
       hideBackLink={isAdminRoute}

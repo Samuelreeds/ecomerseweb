@@ -39,8 +39,13 @@ function tierTerms(tier, t, formatPrice) {
       t("Order in multiples of {count}", "បញ្ជាទិញជាពហុគុណនៃ {count}", "wholesale.term_case_value", { count: Number(tier.case_multiple) })],
     tier.deposit_pct != null && [t("Deposit", "ប្រាក់កក់", "wholesale.term_deposit"),
       Number(tier.deposit_pct) > 0 ? pct(tier.deposit_pct) : t("None", "គ្មាន", "wholesale.term_none")],
-    Number(tier.credit_days) > 0 && [t("Payment", "ការទូទាត់", "wholesale.term_payment"),
-      t("Within {count} days", "ក្នុងរយៈពេល {count} ថ្ងៃ", "wholesale.term_payment_value", { count: Number(tier.credit_days) })],
+    // The deposit is paid at checkout; the balance on delivery or within the credit days after it
+    Number(tier.deposit_pct) < 1 && (Number(tier.credit_days) > 0 || Number(tier.deposit_pct) > 0) && [t("Payment", "ការទូទាត់", "wholesale.term_payment"),
+      !(Number(tier.deposit_pct) > 0)
+        ? t("Pay within {count} days of delivery", "បង់ក្នុងរយៈពេល {count} ថ្ងៃបន្ទាប់ពីដឹកដល់", "wholesale.term_payment_credit_only", { count: Number(tier.credit_days) })
+        : Number(tier.credit_days) > 0
+        ? t("Balance within {count} days of delivery", "ប្រាក់នៅសល់ក្នុងរយៈពេល {count} ថ្ងៃបន្ទាប់ពីដឹកដល់", "wholesale.term_payment_after_delivery", { count: Number(tier.credit_days) })
+        : t("Balance on delivery", "ប្រាក់នៅសល់នៅពេលដឹកដល់", "wholesale.term_payment_on_delivery")],
   ].filter(Boolean);
 }
 

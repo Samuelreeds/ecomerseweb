@@ -26,6 +26,8 @@ function getNotificationIcon(type) {
   switch (type) {
     case 'order_payment':
       return <CreditCard size={14} className="text-emerald-600" />;
+    case 'order_created': // a quotation turned into an order (release 12)
+      return <Package size={14} className="text-amber-600" />;
     case 'order_packed':
       return <Package size={14} className="text-indigo-600" />;
     case 'order_shipped':
@@ -76,9 +78,7 @@ export default function NotificationBell() {
 
     // 3. Defer the router navigation slightly to prevent unmount conflicts
     setTimeout(() => {
-      if (notification.type === 'b2b_quote_approved') {
-        navigate('/account');
-      } else if (notification.type === 'b2b_application') {
+      if (notification.type === 'b2b_quote_approved' || notification.type === 'b2b_application') {
         navigate('/wholesale');
       } else {
         navigate('/account/orders');

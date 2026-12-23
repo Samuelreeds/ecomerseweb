@@ -16,6 +16,7 @@ import { CAMBODIA_PROVINCES } from "@/lib/cambodia";
 import { useCartQuote, cartPayload } from "@/lib/cart-quote";
 import { LinePrice, PromoLines, FreeShippingHint, PromoCodeField } from "@/components/store/CartPromotions";
 import { toast } from "@/components/ui/use-toast";
+import { termsSentence } from "@/lib/order-payment";
 
 /** @type {any} */
 const Image = BaseImage;
@@ -40,7 +41,8 @@ export default function Checkout() {
   
   const [placing, setPlacing] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [done, setDone] = useState(/** @type {string | null} */ (null));
+  // { ref, terms, balance } once the order is placed; terms = the order's wholesale payment terms or null
+  const [done, setDone] = useState(/** @type {any} */ (null));
   const [createdOrder, setCreatedOrder] = useState(/** @type {any} */ (null));
   
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -108,6 +110,13 @@ export default function Checkout() {
     ? Number(quote.grand_total) + (quote.shipping_fee == null ? activeShippingFee : 0)
     : totals.subtotal + activeShippingFee + activeTaxAmount;
 
+  // Wholesale payment terms (release 12): the server says when a tier's deposit / credit days
+  // apply. The customer pays the deposit now (or nothing, for credit only) and the balance later.
+  const quoteTerms = quote?.payment_terms || null;
+  const termsDeposit = quoteTerms ? Math.round(activeTotal * (Number(quoteTerms.deposit_pct) || 0) * 100) / 100 : null;
+  const dueNow = quoteTerms ? termsDeposit : activeTotal;
+  const orderDueNow = createdOrder ? createdOrder.dueNow : dueNow;
+
   const handleCartExpiredAcknowledge = () => {
     setShowCartExpiredModal(false); 
     clearCart(); 
@@ -171,10 +180,22 @@ export default function Checkout() {
       }
 
       // Pay exactly what the server charged (release 10 returns grand_total; older databases do not).
+      // Wholesale terms (release 12): amount_due_now is the deposit, or 0 for credit only.
       // The guest token stays in memory only; it is never stored in the browser.
       const serverTotal = created.grand_total != null ? Number(created.grand_total) : null;
-      setCreatedOrder({ id: created.id, guestToken: created.guest_token ?? null, total: serverTotal ?? activeTotal });
-      setShowQRPopup(true);
+      const total = serverTotal ?? activeTotal;
+      const terms = created.payment_terms || null;
+      const orderDue = created.amount_due_now != null ? Number(created.amount_due_now) : total;
+      setCreatedOrder({ id: created.id, guestToken: created.guest_token ?? null, total, dueNow: orderDue, terms });
+
+      if (terms && orderDue <= 0) {
+        // Credit terms: nothing to transfer now, the order goes straight to the team
+        trackEvent('purchase', { order_id: created.id, value: total, metadata: { items: items.length } });
+        clearCart();
+        setDone({ ref: `MA-${created.id.slice(-8).toUpperCase()}`, terms, balance: total });
+      } else {
+        setShowQRPopup(true);
+      }
     } catch (/** @type {any} */ e) {
       console.error("Order Creation Error:", e);
       
@@ -231,7 +252,11 @@ export default function Checkout() {
 
       setShowQRPopup(false);
       clearCart();
-      setDone(`MA-${createdOrder.id.slice(-8).toUpperCase()}`);
+      setDone({
+        ref: `MA-${createdOrder.id.slice(-8).toUpperCase()}`,
+        terms: createdOrder.terms,
+        balance: createdOrder.terms ? Math.round((createdOrder.total - createdOrder.dueNow) * 100) / 100 : 0,
+      });
     } catch (/** @type {any} */ e) {
       console.error("Payment Submission Error:", e);
       
@@ -251,6 +276,22 @@ export default function Checkout() {
   };
 
   if (done) {
+    // What happens next: a receipt to verify (full payment or deposit), or nothing paid yet (credit terms)
+    const credit = !!done.terms && !(Number(done.terms.deposit_amount) > 0);
+    const days = Number(done.terms?.credit_days) || 0;
+    const balanceText = !done.terms ? null : days > 0
+      ? t("The balance of {amount} is due within {days} days of delivery. You can pay it from My Orders.", "ប្រាក់នៅសល់ {amount} ត្រូវបង់ក្នុងរយៈពេល {days} ថ្ងៃបន្ទាប់ពីដឹកដល់។ អ្នកអាចបង់វាពី ការបញ្ជាទិញរបស់ខ្ញុំ។", "checkout.balance_due_days", { amount: formatPrice(done.balance), days })
+      : t("The balance of {amount} is due on delivery. You can pay it from My Orders.", "ប្រាក់នៅសល់ {amount} ត្រូវបង់នៅពេលដឹកដល់។ អ្នកអាចបង់វាពី ការបញ្ជាទិញរបស់ខ្ញុំ។", "checkout.balance_due_on_delivery", { amount: formatPrice(done.balance) });
+    const nextTitle = credit
+      ? t("Nothing to Pay Now", "មិនចាំបាច់បង់ឥឡូវនេះទេ", "checkout.nothing_to_pay_now")
+      : done.terms
+        ? t("Deposit Verification Pending", "រង់ចាំការផ្ទៀងផ្ទាត់ប្រាក់កក់", "checkout.deposit_verification_pending")
+        : t("Payment Verification Pending", "រង់ចាំការផ្ទៀងផ្ទាត់ការបង់ប្រាក់", "checkout.payment_verification_pending");
+    const nextText = credit
+      ? t("We will prepare your order now.", "យើងនឹងរៀបចំការបញ្ជាទិញរបស់អ្នកឥឡូវនេះ។", "checkout.credit_order_placed")
+      : done.terms
+        ? t("Our team will verify your deposit transfer before packing your order.", "ក្រុមការងាររបស់យើងនឹងផ្ទៀងផ្ទាត់ការផ្ទេរប្រាក់កក់របស់អ្នក មុនពេលវេចខ្ចប់ការបញ្ជាទិញរបស់អ្នក។", "checkout.deposit_will_be_verified")
+        : t("Our team will verify your KHQR transfer shortly before processing your delivery. You will receive an update once confirmed.", "ក្រុមការងាររបស់យើងនឹងផ្ទៀងផ្ទាត់ការផ្ទេរប្រាក់ KHQR របស់អ្នកក្នុងពេលឆាប់ៗ មុនពេលដំណើរការការដឹកជញ្ជូនរបស់អ្នក។", "checkout.our_team_will_verify_your_khqr");
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center px-4 py-12 bg-background">
         <div className="max-w-md w-full border hairline p-8 md:p-12 text-center relative overflow-hidden bg-white shadow-sm">
@@ -265,18 +306,24 @@ export default function Checkout() {
           
           <div className="py-6 border-y hairline mb-8 space-y-4">
             <p className="text-sm text-muted-foreground">{t("Your order reference is", "លេខកូដបញ្ជាទិញរបស់អ្នកគឺ", "checkout.your_order_reference_is")}</p>
-            <p className="font-mono text-xl md:text-2xl text-foreground font-medium tracking-tight bg-muted/30 py-3 rounded-sm">{done}</p>
+            <p className="font-mono text-xl md:text-2xl text-foreground font-medium tracking-tight bg-muted/30 py-3 rounded-sm">{done.ref}</p>
           </div>
-          
+
           <div className="bg-muted/10 border hairline p-5 mb-8 text-left relative overflow-hidden flex items-start gap-4">
-            <div className="absolute left-0 top-0 h-full w-1 bg-amber-500/80"></div>
-            <Clock className="text-amber-600 mt-0.5 shrink-0" size={18} />
+            <div className={`absolute left-0 top-0 h-full w-1 ${credit ? "bg-emerald-500/80" : "bg-amber-500/80"}`}></div>
+            {credit ? <Check className="text-emerald-600 mt-0.5 shrink-0" size={18} /> : <Clock className="text-amber-600 mt-0.5 shrink-0" size={18} />}
             <div>
-              <p className="font-mono text-xs text-foreground uppercase font-semibold tracking-wider mb-1.5">{t("Payment Verification Pending", "រង់ចាំការផ្ទៀងផ្ទាត់ការបង់ប្រាក់", "checkout.payment_verification_pending")}</p>
-              <p className="text-[11px] text-muted-foreground font-mono leading-relaxed">{t("Our team will verify your KHQR transfer shortly before processing your delivery. You will receive an update once confirmed.", "ក្រុមការងាររបស់យើងនឹងផ្ទៀងផ្ទាត់ការផ្ទេរប្រាក់ KHQR របស់អ្នកក្នុងពេលឆាប់ៗ មុនពេលដំណើរការការដឹកជញ្ជូនរបស់អ្នក។", "checkout.our_team_will_verify_your_khqr")}</p>
+              <p className="font-mono text-xs text-foreground uppercase font-semibold tracking-wider mb-1.5">{nextTitle}</p>
+              <p className="text-[11px] text-muted-foreground font-mono leading-relaxed">{nextText}</p>
+              {balanceText && <p className="text-[11px] text-foreground font-mono leading-relaxed mt-2">{balanceText}</p>}
             </div>
           </div>
 
+          {done.terms && (
+            <Link to="/account/orders" className="inline-flex items-center justify-center gap-2 w-full border hairline py-4 mb-3 label-mono transition-colors hover:bg-muted/50">
+              {t("View My Orders", "មើលការបញ្ជាទិញរបស់ខ្ញុំ", "checkout.view_my_orders")}
+            </Link>
+          )}
           <Link to="/shop" className="inline-flex items-center justify-center gap-2 w-full bg-foreground text-background py-4 label-mono transition-opacity hover:opacity-90">
             {t("Continue Shopping", "បន្តការទិញទំនិញ", "checkout.continue_shopping")} <ArrowRight size={14} />
           </Link>
@@ -300,7 +347,9 @@ export default function Checkout() {
     <div className="bg-background relative">
       <div className="border-b hairline">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-8">
-          <Link to="/" className="font-display text-sm tracking-[-0.04em]">{setting("store.name")}</Link>
+          <Link to="/" aria-label={setting("store.name")} className="inline-block hover:opacity-80 transition-opacity">
+            <img src={setting("store.logo")} alt={setting("store.name")} className="h-5 md:h-6 w-auto object-contain" />
+          </Link>
           <h1 className="font-display text-4xl md:text-5xl tracking-[-0.04em] mt-4">{t("Checkout.", "ការទូទាត់ប្រាក់.", "checkout.checkout")}</h1>
         </div>
       </div>
@@ -369,8 +418,12 @@ export default function Checkout() {
             {placing
               ? t("Processing...", "កំពុងដំណើរការ...", "checkout.processing")
               : createdOrder
-                ? <>{t("Continue to Payment", "បន្តទៅការបង់ប្រាក់", "checkout.continue_to_payment")} — {formatPrice(createdOrder.total ?? activeTotal)}</>
-                : <>{t("Confirm Details & Pay", "បញ្ជាក់ព័ត៌មាន និងបង់ប្រាក់", "checkout.confirm_details_and_pay")} — {formatPrice(activeTotal)}</>}
+                ? <>{t("Continue to Payment", "បន្តទៅការបង់ប្រាក់", "checkout.continue_to_payment")} — {formatPrice(orderDueNow)}</>
+                : quoteTerms && dueNow <= 0
+                  ? t("Confirm Details & Place Order", "បញ្ជាក់ព័ត៌មាន និងដាក់ការបញ្ជាទិញ", "checkout.confirm_details_and_place_order")
+                  : quoteTerms
+                    ? <>{t("Confirm Details & Pay Deposit", "បញ្ជាក់ព័ត៌មាន និងបង់ប្រាក់កក់", "checkout.confirm_details_and_pay_deposit")} — {formatPrice(dueNow)}</>
+                    : <>{t("Confirm Details & Pay", "បញ្ជាក់ព័ត៌មាន និងបង់ប្រាក់", "checkout.confirm_details_and_pay")} — {formatPrice(activeTotal)}</>}
           </button>
           <p className="flex items-center justify-center gap-2 mt-4 label-mono text-muted-foreground text-[10px]"><Lock size={11} /> {t("Secure encrypted checkout", "ការទូទាត់ត្រូវបានអ៊ិនគ្រីបដោយសុវត្ថិភាព", "checkout.secure_encrypted_checkout")}</p>
         </div>
@@ -399,7 +452,7 @@ export default function Checkout() {
               ))}
             </div>
             <div className="border-t hairline mt-5 pt-5 space-y-2.5">
-              <WholesaleCartNote wholesale={totals.wholesale} />
+              <WholesaleCartNote wholesale={totals.wholesale} readOnly={!!createdOrder} />
               {!createdOrder && quote && !quote.wholesale && <PromoCodeField quote={quote} />}
               <div className="flex justify-between label-mono text-muted-foreground">
                 <span>{t("Subtotal", "សរុបរង", "checkout.subtotal")}</span>
@@ -426,6 +479,22 @@ export default function Checkout() {
                 <span className="font-display uppercase">{t("Total", "សរុប", "checkout.total")}</span>
                 <span className="font-mono text-xl">{formatPrice(activeTotal)}</span>
               </div>
+
+              {quoteTerms && (
+                <div className="border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 space-y-1.5">
+                  <div className="flex justify-between label-mono text-emerald-900">
+                    <span className="font-bold">{t("Due now", "ត្រូវបង់ឥឡូវនេះ", "checkout.due_now")}</span>
+                    <span className="font-mono font-bold">{formatPrice(dueNow)}</span>
+                  </div>
+                  <div className="flex justify-between label-mono text-emerald-800">
+                    <span>{t("Balance later", "ប្រាក់នៅសល់បង់ពេលក្រោយ", "checkout.balance_later")}</span>
+                    <span className="font-mono">{formatPrice(Math.round((activeTotal - dueNow) * 100) / 100)}</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800">
+                    {termsSentence(t, { depositPct: quoteTerms.deposit_pct, creditDays: quoteTerms.credit_days })}
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -483,7 +552,17 @@ export default function Checkout() {
             </div>
 
             <div className="border hairline bg-muted/10 p-6 flex flex-col items-center mb-6">
-              <p className="font-mono text-sm text-foreground mb-4 uppercase tracking-wider font-semibold">{t("Total", "សរុប", "checkout.total")}: {formatPrice(createdOrder?.total ?? activeTotal)}</p>
+              {createdOrder?.terms ? (
+                <div className="text-center mb-4">
+                  <p className="font-mono text-sm text-foreground uppercase tracking-wider font-semibold">{t("Deposit due now", "ប្រាក់កក់ត្រូវបង់ឥឡូវនេះ", "checkout.deposit_due_now")}: {formatPrice(createdOrder.dueNow)}</p>
+                  <p className="label-mono text-muted-foreground text-[10px] mt-1">
+                    {t("Order total {total} · balance {balance} later", "សរុប {total} · ប្រាក់នៅសល់ {balance} បង់ពេលក្រោយ", "checkout.deposit_order_total",
+                      { total: formatPrice(createdOrder.total), balance: formatPrice(Math.round((createdOrder.total - createdOrder.dueNow) * 100) / 100) })}
+                  </p>
+                </div>
+              ) : (
+                <p className="font-mono text-sm text-foreground mb-4 uppercase tracking-wider font-semibold">{t("Total", "សរុប", "checkout.total")}: {formatPrice(createdOrder?.total ?? activeTotal)}</p>
+              )}
               {MERCHANT_KHQR_IMAGE_URL ? (
                 <>
                   <div className="w-48 h-48 bg-white p-2 border hairline mb-4">

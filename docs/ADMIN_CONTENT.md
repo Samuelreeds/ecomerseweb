@@ -124,8 +124,8 @@ How it works (database release 10, `sql/release10-wholesale.sql`):
 - **Tier cards.** The Wholesale page shows a card for each Active tier: its description and
   benefits (English and Khmer, edited under "Shown to customers" in the tier editor; release 10b),
   the discount, and the order terms (minimum order, minimum per product, case size, deposit,
-  payment days). Margins and costs are never sent to the storefront. The minimum per product,
-  case size and deposit are shown as terms only; checkout does not enforce them yet.
+  payment days). Margins and costs are never sent to the storefront. Since release 12 checkout
+  enforces all of these terms; see "Wholesale terms (release 12)" below.
 
 ## Campaigns (release 11)
 
@@ -148,6 +148,43 @@ Admin → **Campaigns** (permission `promotions:read` to view, `promotions:manag
   optional countdown, take turns with the message under Announcement bar), and the homepage promo
   banner (a campaign marked "Feature on the homepage banner" sets its button link and countdown).
   Promo codes are never sent to the storefront.
+- **Khmer names (release 12).** A campaign can have a Khmer name (`promotions.name_km`). The
+  cart, checkout and product page show it to Khmer shoppers. When it is empty they see the English
+  name.
+- **Uses (release 12).** A code use is given back when its order is cancelled or the payment fails
+  or expires. It is counted again if the order is re-opened. "First order only" ignores cancelled
+  orders.
+
+## Wholesale terms (release 12)
+
+Database release 12 (`sql/release12-wholesale-terms.sql`) makes checkout enforce every tier term.
+
+- **Pack rules.** The wholesale price applies only when every product meets the tier's minimum
+  per product (`min_packs_per_sku`) in whole cases (`case_multiple`), and the order meets the tier
+  minimum. Until then the shop price applies. The cart lists each product to change, with a
+  **Round up quantities** button (capped by stock). The server rule is in `_price_cart()`;
+  `src/lib/wholesale.js` mirrors it for the cart.
+- **Deposit and credit.** When a tier has a deposit (`deposit_pct` below 1) or credit days, the
+  order keeps its terms in `orders.payment_terms`:
+  - The customer transfers only the deposit at checkout.
+  - With credit days and no deposit, nothing is paid at checkout.
+  - The balance is due on delivery (credit days = 0) or within the credit days after delivery.
+  - Customers see the deposit, the balance, the due date and any overdue balance under My Orders.
+    They upload the balance receipt there. `src/lib/order-payment.js` works this out.
+- **Admin order steps.**
+  - **Approve Deposit** sets the payment to *Deposit Paid*. Packing can start then; with credit
+    only, packing can start straight away.
+  - **Approve Balance** or **Mark Balance Paid** sets the payment to *Paid*.
+  - Rejecting a balance receipt puts the order back to *Deposit Paid* (or *Unpaid* for credit
+    only). The order is not cancelled.
+  - An order that is delivered but still has a balance stays *Open* until it is paid. Sales
+    exports count only *Paid* orders.
+- **Quotations.** A new quote starts at the company's tier price. Staff can still edit each price.
+  **Convert to Order** creates the order for the company's customer at the quoted prices, with
+  the company address, the tier's payment terms and reserved stock. The customer is notified and
+  pays it under My Orders. Only staff with `b2b:manage` can convert.
+- **Packages.** Each tier editor has a **Packages** list (`b2b_packages`): ready-made pack mixes
+  with an optional extra discount and costs. They are internal and customers do not see them.
 
 ## When the storefront adds new text
 
