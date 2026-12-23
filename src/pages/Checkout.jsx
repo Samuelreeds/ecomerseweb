@@ -160,7 +160,8 @@ export default function Checkout() {
         };
       });
 
-      const { data: orderId, error: rpcError } = await supabase.rpc('create_checkout_order', {
+      // v2 also returns a one-time guest token (guests only), needed to attach the receipt.
+      const { data: created, error: rpcError } = await supabase.rpc('create_checkout_order_v2', {
         p_user_id: finalUserId,
         p_name: form.name,
         p_phone: form.phone,
@@ -175,7 +176,8 @@ export default function Checkout() {
       }
 
       // Snapshot the total shown at order creation so the payment step does not drift if the cart changes.
-      setCreatedOrder({ id: orderId, total: activeTotal });
+      // The guest token stays in memory only; it is never stored in the browser.
+      setCreatedOrder({ id: created.id, guestToken: created.guest_token ?? null, total: activeTotal });
       setShowQRPopup(true);
     } catch (/** @type {any} */ e) {
       console.error("Order Creation Error:", e);
@@ -207,19 +209,20 @@ export default function Checkout() {
     setUploading(true);
     
     try {
-      const finalUserId = (user && user.id) ? user.id : 'guest';
-      const fileExt = form.transactionImage.name.split('.').pop();
+      // Receipts are private: logged-in customers upload under their user id,
+      // guests under guest/<order id>. Only staff can view them.
+      const fileExt = (form.transactionImage.name.split('.').pop() || '').replace(/[^a-z0-9]/gi, '').slice(0, 10).toLowerCase() || 'jpg';
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
-      const filePath = `${finalUserId}/${fileName}`;
+      const filePath = (user && user.id) ? `${user.id}/${fileName}` : `guest/${createdOrder.id}/${fileName}`;
 
       const { error: uploadError } = await supabase.storage.from('receipts').upload(filePath, form.transactionImage);
       if (uploadError) throw new Error("Failed to upload receipt image.");
 
-      const { data: publicUrlData } = supabase.storage.from('receipts').getPublicUrl(filePath);
-      
-      const { error: updateError } = await supabase.from('orders').update({
-        transaction_receipt_url: publicUrlData.publicUrl
-      }).eq('id', createdOrder.id);
+      const { error: updateError } = await supabase.rpc('submit_order_receipt', {
+        p_order_id: createdOrder.id,
+        p_receipt_path: filePath,
+        p_guest_token: createdOrder.guestToken ?? null
+      });
 
       if (updateError) throw updateError;
       

@@ -156,21 +156,21 @@ export default function AccountOrders() {
     
     setUploadingReceipt(orderId);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `receipt_${orderId}_${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('order-proofs').upload(fileName, file);
+      // Receipts go to the private receipts bucket under the customer's own folder;
+      // the order is updated through an RPC that can only attach a receipt.
+      const fileExt = (file.name.split('.').pop() || '').replace(/[^a-z0-9]/gi, '').slice(0, 10).toLowerCase() || 'jpg';
+      const filePath = `${user.id}/receipt_${orderId}_${Date.now()}.${fileExt}`;
+      const { error: uploadError } = await supabase.storage.from('receipts').upload(filePath, file);
       if (uploadError) throw uploadError;
 
-      const { data: publicData } = supabase.storage.from('order-proofs').getPublicUrl(fileName);
-
-      const { error: updateError } = await supabase.from('orders').update({
-        transaction_receipt_url: publicData.publicUrl,
-        payment_status: 'Pending Verification'
-      }).eq('id', orderId);
+      const { error: updateError } = await supabase.rpc('submit_order_receipt', {
+        p_order_id: orderId,
+        p_receipt_path: filePath
+      });
 
       if (updateError) throw updateError;
 
-      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, transaction_receipt_url: publicData.publicUrl, payment_status: 'Pending Verification' } : o));
+      setOrders(prev => prev.map(o => o.id === orderId ? { ...o, transaction_receipt_url: `receipts/${filePath}`, payment_status: 'Pending Verification' } : o));
       toast({ title: t("Receipt uploaded successfully. We will verify your payment shortly.", "វិក័យប័ត្រត្រូវបានបញ្ចូលដោយជោគជ័យ។") });
     } catch (err) {
       console.error(err);
