@@ -15,6 +15,17 @@ Nothing else is needed on the storefront side: a change shows up on the live sit
    About and trust-badge text from `store_settings`. Run it when the admin portal switches
    to this editor (see "Older store_settings fields" below).
 
+## Ready-made editor
+
+[admin-portal/ContentEditor.jsx](admin-portal/ContentEditor.jsx) is a complete editor page
+that does everything below. Copy it into the admin project, fix the `supabase` import path if
+needed, add a route and a menu item, and limit the route to staff with the settings permission.
+
+It is installed in the Noir admin portal as `src/pages/admin/StorefrontContent.jsx`
+(Web Setting → Storefront Content, route `/storefront-content`), adapted to the portal's
+layout, WebP image compression and `useAdminAccess` permission checks. Change that copy when
+the editor needs new features; this one is only a reference.
+
 ## Table
 
 | column | meaning |
