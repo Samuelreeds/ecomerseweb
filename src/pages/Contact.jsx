@@ -91,21 +91,21 @@ export default function Contact() {
           <form onSubmit={submit} className="space-y-5">
             <div className="grid sm:grid-cols-2 gap-5">
               <div>
-                <label className="label-mono text-muted-foreground block mb-2">{t("Name", "ឈ្មោះ", "contact.name")}</label>
-                <input required className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} disabled={loading} />
+                <label htmlFor="contact-name" className="label-mono text-muted-foreground block mb-2">{t("Name", "ឈ្មោះ", "contact.name")}</label>
+                <input id="contact-name" autoComplete="name" required className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} disabled={loading} />
               </div>
               <div>
-                <label className="label-mono text-muted-foreground block mb-2">{t("Email", "អ៊ីមែល", "contact.email")}</label>
-                <input required type="email" className={inputCls} value={form.email} onChange={(e) => set("email", e.target.value)} disabled={loading} />
+                <label htmlFor="contact-email" className="label-mono text-muted-foreground block mb-2">{t("Email", "អ៊ីមែល", "contact.email")}</label>
+                <input id="contact-email" autoComplete="email" required type="email" className={inputCls} value={form.email} onChange={(e) => set("email", e.target.value)} disabled={loading} />
               </div>
             </div>
             <div>
-              <label className="label-mono text-muted-foreground block mb-2">{t("Subject", "ប្រធានបទ", "contact.subject")}</label>
-              <input className={inputCls} value={form.subject} onChange={(e) => set("subject", e.target.value)} disabled={loading} />
+              <label htmlFor="contact-subject" className="label-mono text-muted-foreground block mb-2">{t("Subject", "ប្រធានបទ", "contact.subject")}</label>
+              <input id="contact-subject" className={inputCls} value={form.subject} onChange={(e) => set("subject", e.target.value)} disabled={loading} />
             </div>
             <div>
-              <label className="label-mono text-muted-foreground block mb-2">{t("Message", "សារ", "contact.message")}</label>
-              <textarea required rows={6} className={`${inputCls} resize-none`} value={form.message} onChange={(e) => set("message", e.target.value)} disabled={loading} />
+              <label htmlFor="contact-message" className="label-mono text-muted-foreground block mb-2">{t("Message", "សារ", "contact.message")}</label>
+              <textarea id="contact-message" required rows={6} className={`${inputCls} resize-none`} value={form.message} onChange={(e) => set("message", e.target.value)} disabled={loading} />
             </div>
             <button type="submit" disabled={loading} className="w-full bg-foreground text-background py-4 label-mono flex items-center justify-center gap-2 hover:bg-foreground/85 transition-colors disabled:opacity-50">
               {loading ? <Loader2 size={14} className="animate-spin" /> : <>{t("Send Message", "ផ្ញើសារ", "contact.send_message")} <ArrowRight size={14} /></>}

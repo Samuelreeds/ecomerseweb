@@ -41,6 +41,8 @@ export const getSalesChannel = () => {
  * Does not block the main execution thread.
  */
 export const trackEvent = async (/** @type {string} */ eventName, /** @type {any} */ payload = {}) => {
+  // Automated browsers (test tools, crawlers driving Chrome) set navigator.webdriver: don't count them as visitors.
+  if (typeof navigator !== "undefined" && navigator.webdriver) return;
   try {
     const { data: { session } } = await supabase.auth.getSession();
     

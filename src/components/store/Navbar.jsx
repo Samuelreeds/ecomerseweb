@@ -61,13 +61,13 @@ export default function Navbar({ onOpenSearch }) {
           {/* left — desktop nav / mobile menu */}
           <div className="flex items-center gap-6 h-full">
             <button
-              className="md:hidden p-1 -ml-1 hover:opacity-60 transition-opacity"
+              className="lg:hidden p-2 -ml-2 hover:opacity-60 transition-opacity"
               onClick={() => setMobileOpen(true)}
               aria-label={t("Open menu", "បើកម៉ឺនុយ", "nav.open_menu")}
             >
               <Menu size={20} strokeWidth={1.5} />
             </button>
-            <nav className="hidden md:flex items-center gap-7 h-full">
+            <nav className="hidden lg:flex items-center gap-5 xl:gap-7 h-full">
               {NAV.slice(0, 3).map((n) => {
                 const displayName = navLabel(n.id);
                 
@@ -148,7 +148,7 @@ export default function Navbar({ onOpenSearch }) {
 
           {/* right — actions */}
           <div className="flex items-center justify-end gap-4 md:gap-5 h-full">
-            <nav className="hidden md:flex items-center gap-7 h-full">
+            <nav className="hidden lg:flex items-center gap-5 xl:gap-7 h-full">
               {NAV.slice(3).map((n) => (
                 <Link
                   key={n.id}
@@ -161,7 +161,7 @@ export default function Navbar({ onOpenSearch }) {
             </nav>
 
             {/* --- LOCALIZATION TOGGLES (DESKTOP) --- */}
-            <div className="hidden md:flex items-center gap-3 ml-2 mr-2 pr-4 border-r hairline h-6">
+            <div className="hidden lg:flex items-center gap-3 ml-2 mr-2 pr-4 border-r hairline h-6">
               <button 
                 onClick={() => setLanguage(l => l === 'EN' ? 'KH' : 'EN')} 
                 className="label-mono text-[10px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 w-9"
@@ -178,28 +178,29 @@ export default function Navbar({ onOpenSearch }) {
               </button>
             </div>
 
-            <button onClick={onOpenSearch} aria-label={t("Search", "ស្វែងរក", "nav.search")} className="hover:opacity-60 transition-opacity">
+            {/* p-2 -m-2: a 34px tap area around each 18px icon without moving it. */}
+            <button onClick={onOpenSearch} aria-label={t("Search", "ស្វែងរក", "nav.search")} className="p-2 -m-2 hover:opacity-60 transition-opacity">
               <Search size={18} strokeWidth={1.5} />
             </button>
 
             {/* --- NOTIFICATION BELL INJECTED HERE --- */}
             <NotificationBell />
 
-            <Link to="/account" aria-label={t("Account", "គណនី", "nav.account")} className="hover:opacity-60 transition-opacity hidden sm:block">
+            <Link to="/account" aria-label={t("Account", "គណនី", "nav.account")} className="p-2 -m-2 hover:opacity-60 transition-opacity hidden sm:block">
               <User size={18} strokeWidth={1.5} />
             </Link>
-            <Link to="/wishlist" aria-label={t("Wishlist", "បញ្ជីប្រាថ្នា", "nav.wishlist")} className="relative hover:opacity-60 transition-opacity hidden sm:block">
+            <Link to="/wishlist" aria-label={t("Wishlist", "បញ្ជីប្រាថ្នា", "nav.wishlist")} className="relative p-2 -m-2 hover:opacity-60 transition-opacity hidden sm:block">
               <Heart size={18} strokeWidth={1.5} />
               {wishlist.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
                   {wishlist.length}
                 </span>
               )}
             </Link>
-            <button onClick={openDrawer} aria-label={t("Cart", "កាបូប", "nav.cart")} className="relative hover:opacity-60 transition-opacity">
+            <button onClick={openDrawer} aria-label={t("Cart", "កាបូប", "nav.cart")} className="relative p-2 -m-2 hover:opacity-60 transition-opacity">
               <ShoppingBag size={18} strokeWidth={1.5} />
               {totals.itemCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 bg-foreground text-background text-[9px] font-mono w-3.5 h-3.5 rounded-full flex items-center justify-center">
                   {totals.itemCount}
                 </span>
               )}
@@ -210,7 +211,7 @@ export default function Navbar({ onOpenSearch }) {
 
       {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-[70] md:hidden">
+        <div className="fixed inset-0 z-[70] lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-xs bg-background p-6 flex flex-col inertia-up overflow-y-auto">
             <div className="flex items-center justify-between mb-10 shrink-0">

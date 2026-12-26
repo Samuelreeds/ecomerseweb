@@ -342,19 +342,18 @@ export default function Checkout() {
   }
 
   const inputCls = "w-full border hairline px-4 py-3 outline-none focus:border-foreground font-mono text-sm bg-background";
+  const labelCls = "label-mono text-muted-foreground block mb-2";
 
   return (
     <div className="bg-background relative">
       <div className="border-b hairline">
         <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-8">
-          <Link to="/" aria-label={setting("store.name")} className="inline-block hover:opacity-80 transition-opacity">
-            <img src={setting("store.logo")} alt={setting("store.name")} className="h-5 md:h-6 w-auto object-contain" />
-          </Link>
-          <h1 className="font-display text-4xl md:text-5xl tracking-[-0.04em] mt-4">{t("Checkout.", "ការទូទាត់ប្រាក់.", "checkout.checkout")}</h1>
+          <h1 className="font-display text-4xl md:text-5xl tracking-[-0.04em]">{t("Checkout.", "ការទូទាត់ប្រាក់.", "checkout.checkout")}</h1>
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-10 grid lg:grid-cols-[1fr_400px] gap-12">
+      {/* grid-cols-1 (minmax(0,1fr)) stops the form from growing wider than a phone screen. */}
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-10 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-12">
         {/* Delivery Details Form */}
         <div>
           <div className="border hairline">
@@ -364,14 +363,26 @@ export default function Checkout() {
             
             <div className="p-6">
               <div className="grid sm:grid-cols-2 gap-4">
-                <input className={inputCls} placeholder={t("Full Name", "ឈ្មោះពេញ", "checkout.full_name")} value={form.name} onChange={(e) => set("name", e.target.value)} />
-                <input className={inputCls} type="tel" placeholder={t("Phone Number", "លេខទូរស័ព្ទ", "checkout.phone_number")} value={form.phone} onChange={(e) => set("phone", e.target.value)} />
-                <input className={`${inputCls} sm:col-span-2`} placeholder={t("Full Address (Street, House No.)", "អាសយដ្ឋានពេញលេញ (ផ្លូវ, លេខផ្ទះ)", "checkout.full_address_street_house_no")} value={form.address} onChange={(e) => set("address", e.target.value)} />
-                
+                <div>
+                  <label htmlFor="checkout-name" className={labelCls}>{t("Full Name", "ឈ្មោះពេញ", "checkout.full_name")}</label>
+                  <input id="checkout-name" autoComplete="name" className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} />
+                </div>
+                <div>
+                  <label htmlFor="checkout-phone" className={labelCls}>{t("Phone Number", "លេខទូរស័ព្ទ", "checkout.phone_number")}</label>
+                  <input id="checkout-phone" autoComplete="tel" className={inputCls} type="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="checkout-address" className={labelCls}>{t("Full Address (Street, House No.)", "អាសយដ្ឋានពេញលេញ (ផ្លូវ, លេខផ្ទះ)", "checkout.full_address_street_house_no")}</label>
+                  <input id="checkout-address" autoComplete="street-address" className={inputCls} value={form.address} onChange={(e) => set("address", e.target.value)} />
+                </div>
+
                 <div className="relative sm:col-span-2">
+                  <label htmlFor="checkout-province" className={labelCls}>{t("Province", "ខេត្ត", "checkout.province")}</label>
                   <div className="relative flex items-center">
-                    <input 
-                      className={inputCls} 
+                    <input
+                      id="checkout-province"
+                      autoComplete="off"
+                      className={inputCls}
                       placeholder={t("Search or Select Province", "ស្វែងរក ឬជ្រើសរើសខេត្ត", "checkout.search_or_select_province")} 
                       value={form.province} 
                       onChange={(e) => {

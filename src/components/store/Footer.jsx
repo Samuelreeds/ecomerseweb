@@ -27,16 +27,16 @@ export default function Footer() {
   ].filter((s) => s.url);
 
   return (
-    <footer className="bg-[#0a0a0a] text-white pt-20 pb-10 border-t border-slate-900 mt-auto">
+    <footer className="bg-[#0a0a0a] text-white pt-20 pb-10 border-t border-neutral-800 mt-auto">
       {/* Top Section - Newsletter (admin: Footer → Show newsletter block) */}
       {setting('footer.newsletter.enabled') && (
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 mb-24 grid md:grid-cols-2 gap-12 items-end">
         <div>
-          <p className="label-mono text-xs text-slate-400 mb-6 tracking-widest uppercase">— {t("Newsletter", "ព្រឹត្តិបត្រ", "footer.newsletter")}</p>
+          <p className="label-mono text-xs text-neutral-400 mb-6 tracking-widest uppercase">— {t("Newsletter", "ព្រឹត្តិបត្រ", "footer.newsletter")}</p>
           <h2 className="font-display text-4xl md:text-5xl lg:text-6xl tracking-[-0.04em] leading-tight mb-6">
             {t("JOIN", "ចូលរួមជាមួយ", "footer.join")}<br/>{storeName}.
           </h2>
-          <p className="text-slate-400 text-sm max-w-md leading-relaxed">
+          <p className="text-neutral-400 text-sm max-w-md leading-relaxed">
             {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។", "footer.be_the_first_to_hear_about")}
           </p>
         </div>
@@ -48,33 +48,33 @@ export default function Footer() {
               disabled
               aria-disabled="true"
               placeholder={t("your@email.com", "your@email.com", "footer.newsletter_placeholder")}
-              className="w-full bg-transparent border-b border-slate-700 py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-slate-500 cursor-not-allowed"
+              className="w-full bg-transparent border-b border-neutral-700 py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-neutral-400 cursor-not-allowed"
             />
-            <button type="button" disabled className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 cursor-not-allowed">
+            <button type="button" disabled className="absolute right-0 top-1/2 -tranneutral-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 cursor-not-allowed">
               {t("Subscribe", "ចុះឈ្មោះ", "footer.subscribe")} <ArrowRight size={14} />
             </button>
           </div>
-          <p className="label-mono text-[10px] text-slate-500 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។", "footer.newsletter_sign_up_coming_soon")}</p>
+          <p className="label-mono text-[10px] text-neutral-400 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។", "footer.newsletter_sign_up_coming_soon")}</p>
         </div>
       </div>
       )}
 
       {/* Middle Section - Links */}
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 pb-16 border-b border-slate-900">
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid grid-cols-1 md:grid-cols-4 gap-12 pb-16 border-b border-neutral-800">
         
         {/* Column 1: Brand Info */}
         <div className="md:col-span-1">
           {/* The logo is dark; brightness-0 + invert shows it white on the black footer */}
           <img src={setting('store.logo')} alt={storeName} className="h-7 w-auto object-contain mb-5 brightness-0 invert" />
-          <p className="text-slate-400 text-sm leading-relaxed max-w-xs">
+          <p className="text-neutral-400 text-sm leading-relaxed max-w-xs">
             {t("Beauty and skincare, curated by NOIR MTD.", "ផលិតផលសម្ផស្ស និងថែរក្សាស្បែក ជ្រើសរើសដោយ NOIR MTD។", "footer.beauty_and_skincare_curated_by_noir")}
           </p>
         </div>
         
         {/* Column 2: Shop */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Shop", "ហាង", "footer.shop")}</h4>
-          <ul className="space-y-4 text-sm text-slate-300">
+          <h4 className="label-mono text-[10px] text-neutral-400 tracking-widest uppercase mb-6">{t("Shop", "ហាង", "footer.shop")}</h4>
+          <ul className="space-y-4 text-sm text-neutral-300">
             <li><Link to="/shop" className="hover:text-white transition-colors">{t("All Products", "ផលិតផលទាំងអស់", "footer.all_products")}</Link></li>
             <li><Link to="/shop?filter=new" className="hover:text-white transition-colors">{t("New Arrivals", "ផលិតផលថ្មី", "footer.new_arrivals")}</Link></li>
             <li><Link to="/shop?filter=best" className="hover:text-white transition-colors">{t("Best Sellers", "លក់ដាច់បំផុត", "footer.best_sellers")}</Link></li>
@@ -83,21 +83,21 @@ export default function Footer() {
 
         {/* Column 3: House & Contact */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Company", "ក្រុមហ៊ុន", "footer.company")}</h4>
-          <ul className="space-y-4 text-sm text-slate-300">
+          <h4 className="label-mono text-[10px] text-neutral-400 tracking-widest uppercase mb-6">{t("Company", "ក្រុមហ៊ុន", "footer.company")}</h4>
+          <ul className="space-y-4 text-sm text-neutral-300">
             <li><Link to="/about" className="hover:text-white transition-colors">{t("About", "អំពីយើង", "footer.about")}</Link></li>
             <li><Link to="/contact" className="hover:text-white transition-colors">{t("Contact", "ទំនាក់ទំនង", "footer.contact")}</Link></li>
             <li><Link to="/wholesale" className="hover:text-white transition-colors">{t("Wholesale", "ការលក់ដុំ", "footer.wholesale")}</Link></li>
             {/* Syncing Contact Details */}
-            <li className="pt-2 font-mono text-xs text-slate-400">{phone}</li>
-            <li className="font-mono text-xs text-slate-400">{email}</li>
+            <li className="pt-2 font-mono text-xs text-neutral-400">{phone}</li>
+            <li className="font-mono text-xs text-neutral-400">{email}</li>
           </ul>
         </div>
 
         {/* Column 4: Legal */}
         <div>
-          <h4 className="label-mono text-[10px] text-slate-500 tracking-widest uppercase mb-6">{t("Legal", "ច្បាប់", "footer.legal")}</h4>
-          <ul className="space-y-4 text-sm text-slate-300">
+          <h4 className="label-mono text-[10px] text-neutral-400 tracking-widest uppercase mb-6">{t("Legal", "ច្បាប់", "footer.legal")}</h4>
+          <ul className="space-y-4 text-sm text-neutral-300">
             <li><Link to="/legal#privacy" className="hover:text-white transition-colors">{t("Privacy", "ឯកជនភាព", "footer.privacy")}</Link></li>
             <li><Link to="/legal#terms" className="hover:text-white transition-colors">{t("Terms", "លក្ខខណ្ឌ", "footer.terms")}</Link></li>
             <li><Link to="/legal#shipping" className="hover:text-white transition-colors">{t("Shipping", "ការដឹកជញ្ជូន", "footer.shipping")}</Link></li>
@@ -108,11 +108,11 @@ export default function Footer() {
 
       {/* Bottom Section - Copyright & Socials */}
       <div className="max-w-[1400px] mx-auto px-4 md:px-8 pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
-        <p className="label-mono text-[10px] text-slate-500 tracking-widest uppercase">
+        <p className="label-mono text-[10px] text-neutral-400 tracking-widest uppercase">
           © {new Date().getFullYear()} {storeName} — {t("All Rights Reserved", "រក្សាសិទ្ធិគ្រប់យ៉ាង", "footer.all_rights_reserved")}
         </p>
         
-        <div className="flex items-center gap-6 text-slate-400">
+        <div className="flex items-center gap-6 text-neutral-400">
           {socials.map(({ name, icon: Icon, url }) => (
             <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors" title={name} aria-label={name}>
               <Icon size={18} />

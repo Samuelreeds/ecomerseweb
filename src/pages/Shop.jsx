@@ -281,7 +281,9 @@ export default function Shop() {
           <p className="label-mono text-muted-foreground mb-3">— {t("The Collection", "បណ្តុំផលិតផល", "shop.the_collection")}</p>
           <h1 className="font-display text-5xl md:text-7xl tracking-[-0.05em] break-words">{heading}</h1>
           <p className="text-muted-foreground mt-3 text-sm">
-            {t("{count} products", "ផលិតផល {count}", "shop.product_count", { count: filtered.length })}
+            {filtered.length === 1
+              ? t("{count} product", "ផលិតផល {count}", "shop.product_count_one", { count: 1 })
+              : t("{count} products", "ផលិតផល {count}", "shop.product_count", { count: filtered.length })}
             {activeCount > 0 ? ` · ${t("{count} filters active", "តម្រងសកម្ម {count}", "shop.filters_active_count", { count: activeCount })}` : ""}
           </p>
           {(quickChips.length > 0 || activeCount > 0) && (
@@ -320,7 +322,7 @@ export default function Shop() {
               {t("Showing {shown} of {total}", "បង្ហាញ {shown} នៃ {total}", "shop.showing_count", { shown: paged.length, total: filtered.length })}
             </span>
             <div className="relative">
-              <select value={sort} onChange={(e) => setSingle("sort", e.target.value)} className="appearance-none border hairline pl-3 pr-9 py-2 label-mono bg-background outline-none cursor-pointer">
+              <select aria-label={t("Sort products", "តម្រៀបផលិតផល", "shop.sort_products")} value={sort} onChange={(e) => setSingle("sort", e.target.value)} className="appearance-none border hairline pl-3 pr-9 py-2 label-mono bg-background outline-none cursor-pointer">
                 {SORTS.map((s) => <option key={s.value} value={s.value}>{sortLabel(s.value)}</option>)}
               </select>
               <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />

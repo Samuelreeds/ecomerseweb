@@ -201,7 +201,8 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid md:grid-cols-[60%_40%] gap-0 md:gap-10 py-8 md:py-12">
+      {/* 3fr/2fr instead of 60%/40%: percentages plus the gap made the page wider than the screen. */}
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8 grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-0 md:gap-10 py-8 md:py-12">
         
         {/* LEFT COLUMN: DYNAMIC VARIANT GALLERY */}
         <div className="flex flex-col-reverse md:flex-row gap-4 md:sticky md:top-24 md:self-start md:max-h-[calc(100vh-7rem)] md:overflow-y-auto no-scrollbar">
@@ -214,8 +215,9 @@ export default function ProductDetail() {
               ))}
             </div>
           )}
-          <div className="flex-1">
-            <div className="aspect-[4/5] bg-muted overflow-hidden border hairline">
+          <div className="flex-1 min-w-0">
+            {/* Never taller than the screen, so the whole photo shows without scrolling inside it. */}
+            <div className="aspect-[4/5] md:max-w-[calc((100vh-8rem)*0.8)] md:mx-auto bg-muted overflow-hidden border hairline">
               {activeGalleryImages[activeImg] && <Image src={activeGalleryImages[activeImg]} alt={product.name} className="w-full h-full" fittingType="fill" />}
             </div>
           </div>

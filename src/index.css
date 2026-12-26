@@ -151,6 +151,16 @@
   }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* The search box has its own clear button; hide the browser's second one. */
+  input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+  /* Visitors who ask their device for less motion get no sliding, zooming or scrolling text. */
+  @media (prefers-reduced-motion: reduce) {
+    .reveal, .reveal.is-visible { opacity: 1; transform: none; transition: none; }
+    .inertia-up, .inertia-fade, .marquee-track { animation: none; }
+    .ken-burns, .ken-burns:hover { transform: none; transition: none; }
+  }
 }
 
 @layer utilities {
