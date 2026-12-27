@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { Mail, Phone, MapPin, ArrowRight, Loader2 } from "lucide-react";
 import Reveal from "@/components/store/Reveal";
-import { supabase } from "@/lib/supabase";
+import { sendContactRequest } from "@/lib/contact-requests";
 import { useLocalization } from "@/lib/localization-context";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
 import { toast } from "@/components/ui/use-toast";
@@ -29,15 +29,7 @@ export default function Contact() {
     setLoading(true);
     
     try {
-      // Save contact submission to the database to trigger Telegram alert
-      const { error } = await supabase.from('contacts').insert([{
-        name: form.name,
-        email: form.email,
-        subject: form.subject,
-        message: form.message
-      }]);
-
-      if (error) throw error;
+      await sendContactRequest(form);
 
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });

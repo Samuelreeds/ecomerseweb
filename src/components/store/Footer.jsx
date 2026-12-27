@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Instagram, Facebook, Send, ArrowRight } from 'lucide-react';
+import { Instagram, Facebook, Send, ArrowRight, Loader2 } from 'lucide-react';
 
 const TikTokIcon = (/** @type {any} */ { size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -9,11 +9,33 @@ const TikTokIcon = (/** @type {any} */ { size = 18 }) => (
 );
 import { useLocalization } from '@/lib/localization-context';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
+import { sendContactRequest } from '@/lib/contact-requests';
 
 export default function Footer() {
   const { t, setting } = /** @type {any} */ (useLocalization());
   const { settings } = useStoreSettings();
   const storeName = setting('store.name');
+
+  // Newsletter: 'idle' | 'sending' | 'done' | 'error'
+  const [nlEmail, setNlEmail] = useState('');
+  const [nlState, setNlState] = useState('idle');
+  const subscribe = async (/** @type {React.FormEvent} */ e) => {
+    e.preventDefault();
+    setNlState('sending');
+    try {
+      await sendContactRequest({
+        name: 'Newsletter subscriber',
+        email: nlEmail.trim(),
+        subject: 'Newsletter sign-up',
+        message: `Please add this email to the ${storeName} newsletter list.`,
+      });
+      setNlEmail('');
+      setNlState('done');
+    } catch (err) {
+      console.error('Newsletter sign-up failed:', err);
+      setNlState('error');
+    }
+  };
 
   const phone = settings?.contact_phone || '096 665 6698';
   const email = settings?.contact_email || 'noirmtd@gmail.com';
@@ -40,21 +62,33 @@ export default function Footer() {
             {t("Be the first to hear about new products and offers.", "ទទួលបានព័ត៌មានមុនគេអំពីផលិតផលថ្មី និងការផ្តល់ជូនពិសេស។", "footer.be_the_first_to_hear_about")}
           </p>
         </div>
-        {/* Newsletter sign-up has no backend yet: shown as disabled ("coming soon") instead of silently doing nothing. */}
+        {/* Sign-ups go to the store's Telegram contact thread, like contact messages (lib/contact-requests.js). */}
         <div>
-          <div className="relative opacity-50">
-            <input
-              type="email"
-              disabled
-              aria-disabled="true"
-              placeholder={t("your@email.com", "your@email.com", "footer.newsletter_placeholder")}
-              className="w-full bg-transparent border-b border-neutral-700 py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-neutral-400 cursor-not-allowed"
-            />
-            <button type="button" disabled className="absolute right-0 top-1/2 -tranneutral-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 cursor-not-allowed">
-              {t("Subscribe", "ចុះឈ្មោះ", "footer.subscribe")} <ArrowRight size={14} />
-            </button>
-          </div>
-          <p className="label-mono text-[10px] text-neutral-400 mt-3">{t("Newsletter sign-up coming soon.", "ការចុះឈ្មោះទទួលព្រឹត្តិបត្រនឹងមកដល់ឆាប់ៗ។", "footer.newsletter_sign_up_coming_soon")}</p>
+          {nlState === 'done' ? (
+            <p role="status" className="border-b border-neutral-700 py-4 label-mono text-xs text-white">
+              — {t("Thank you. You're on the list.", "សូមអរគុណ។ អ្នកបានចុះឈ្មោះរួចហើយ។", "footer.newsletter_thanks")}
+            </p>
+          ) : (
+            <form onSubmit={subscribe} className="relative">
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={nlEmail}
+                onChange={(e) => setNlEmail(e.target.value)}
+                disabled={nlState === 'sending'}
+                aria-label={t("Email address", "អាសយដ្ឋានអ៊ីមែល", "footer.newsletter_email_label")}
+                placeholder={t("your@email.com", "your@email.com", "footer.newsletter_placeholder")}
+                className="w-full bg-transparent border-b border-neutral-700 focus:border-white py-4 pr-32 outline-none font-mono text-sm text-white placeholder:text-neutral-400 transition-colors"
+              />
+              <button type="submit" disabled={nlState === 'sending'} className="absolute right-0 top-1/2 -translate-y-1/2 label-mono text-xs tracking-widest uppercase flex items-center gap-2 hover:opacity-70 transition-opacity disabled:opacity-50">
+                {nlState === 'sending' ? <Loader2 size={14} className="animate-spin" /> : <>{t("Subscribe", "ចុះឈ្មោះ", "footer.subscribe")} <ArrowRight size={14} /></>}
+              </button>
+            </form>
+          )}
+          {nlState === 'error' && (
+            <p role="alert" className="label-mono text-[10px] text-red-400 mt-3">{t("Could not sign you up. Please try again.", "មិនអាចចុះឈ្មោះបានទេ។ សូមព្យាយាមម្តងទៀត។", "footer.newsletter_failed")}</p>
+          )}
         </div>
       </div>
       )}

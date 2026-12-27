@@ -18,4 +18,4 @@ Disallow: /forgot-password
 # Prevent Indexing of Duplicate Parameter URLs
 Disallow: /*?*
 
-Sitemap: /sitemap.xml
+Sitemap: https://noirmtd.com/sitemap.xml

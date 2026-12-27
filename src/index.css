@@ -152,6 +152,10 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+  /* Sign-in, register and password forms (AuthLayout): field names and the main button in the store's small uppercase style. */
+  .auth-form label { @apply label-mono text-muted-foreground font-normal; }
+  .auth-form button[type="submit"] { @apply label-mono font-normal; }
+
   /* The search box has its own clear button; hide the browser's second one. */
   input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 

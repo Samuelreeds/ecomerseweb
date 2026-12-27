@@ -11,12 +11,15 @@ import { useCategories } from "@/hooks/useCategories";
 import NotificationBell from "@/components/store/NotificationBell";
 
 // `id` is fixed (used for behaviour); the labels are edited in the admin portal (Navigation).
+// `side` places the link left or right of the logo on desktop; the mobile menu lists them all in this order.
+// Wholesale sits on the left: the right side, with the language/currency toggles and icons, has no room at 1024px.
 const NAV = [
-  { id: "home", path: "/" },
-  { id: "shop", path: "/shop" },
-  { id: "categories", path: "/shop" },
-  { id: "about", path: "/about" },
-  { id: "contact", path: "/contact" },
+  { id: "home", path: "/", side: "left" },
+  { id: "shop", path: "/shop", side: "left" },
+  { id: "categories", path: "/shop", side: "left" },
+  { id: "wholesale", path: "/wholesale", side: "left" },
+  { id: "about", path: "/about", side: "right" },
+  { id: "contact", path: "/contact", side: "right" },
 ];
 
 export default function Navbar({ onOpenSearch }) {
@@ -31,6 +34,7 @@ export default function Navbar({ onOpenSearch }) {
     home: t("Home", "ទំព័រដើម", "nav.home"),
     shop: t("Shop", "ទិញទំនិញ", "nav.shop"),
     categories: t("Categories", "ប្រភេទ", "nav.categories"),
+    wholesale: t("Wholesale", "ការលក់ដុំ", "nav.wholesale"),
     about: t("About", "អំពីយើង", "nav.about"),
     contact: t("Contact", "ទំនាក់ទំនង", "nav.contact"),
   })[id];
@@ -68,7 +72,7 @@ export default function Navbar({ onOpenSearch }) {
               <Menu size={20} strokeWidth={1.5} />
             </button>
             <nav className="hidden lg:flex items-center gap-5 xl:gap-7 h-full">
-              {NAV.slice(0, 3).map((n) => {
+              {NAV.filter((n) => n.side === "left").map((n) => {
                 const displayName = navLabel(n.id);
                 
                 if (n.id === "categories") {
@@ -149,7 +153,7 @@ export default function Navbar({ onOpenSearch }) {
           {/* right — actions */}
           <div className="flex items-center justify-end gap-4 md:gap-5 h-full">
             <nav className="hidden lg:flex items-center gap-5 xl:gap-7 h-full">
-              {NAV.slice(3).map((n) => (
+              {NAV.filter((n) => n.side === "right").map((n) => (
                 <Link
                   key={n.id}
                   to={n.path}

@@ -79,7 +79,7 @@ export const CONTENT_SETTINGS = {
   "store.name": { section: "Store", label: "Store name (browser tab, SEO, footer)", type: "text", en: "NOIR MTD" },
   "store.logo": { section: "Store", label: "Logo image", type: "image", en: "/logo.png" },
   "store.exchange_rate": { section: "Store", label: "KHR per 1 USD (prices in riel)", type: "number", en: 4100 },
-  "store.seo_description": { section: "Store", label: "Homepage description for Google and link previews", type: "textarea", translatable: true, en: "Discover the latest collection from NOIR MTD. Authentic, premium beauty and skincare." },
+  "store.seo_description": { section: "Store", label: "Homepage description for Google and link previews", type: "textarea", translatable: true, en: "NOIR MTD: premium household essentials from Phnom Penh, with delivery across Cambodia.", km: "NOIR MTD៖ ផលិតផលប្រើប្រាស់ក្នុងផ្ទះគុណភាពខ្ពស់ពីភ្នំពេញ ដឹកជញ្ជូនទូទាំងប្រទេសកម្ពុជា។" },
   "store.support_telegram_url": { section: "Store", label: "Support Telegram link (forgot password page)", type: "url", en: "", help: "e.g. https://t.me/yourname. Empty: the page points customers to the Contact page." },
 
   // ---- Announcement bar (top of every store page) ----

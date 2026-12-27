@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { Heart, Minus, Plus, ShoppingBag, ChevronRight, Truck, RotateCcw, Shield, Check } from "lucide-react";
+import { Heart, Minus, Plus, ShoppingBag, ChevronRight, Truck, RotateCcw, Shield, Check, Bell, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Image as BaseImage } from "@/components/ui/image";
 import { useCart } from "@/lib/cart-context";
@@ -9,6 +9,7 @@ import { useLocalization } from "@/lib/localization-context";
 import ProductCard from "@/components/store/ProductCard";
 import Reveal from "@/components/store/Reveal";
 import { trackEvent } from "@/lib/analytics";
+import { sendContactRequest } from "@/lib/contact-requests";
 import { useSEO } from "@/hooks/useSEO";
 import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,9 @@ export default function ProductDetail() {
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [descOpen, setDescOpen] = useState(true);
+  // "Notify me" on a sold-out scent: 'idle' | 'sending' | 'done' | 'error'
+  const [notifyEmail, setNotifyEmail] = useState("");
+  const [notifyState, setNotifyState] = useState("idle");
 
   // Fetch Global Settings for Trust Badges
   const { settings: storeSettings } = useStoreSettings();
@@ -131,9 +135,10 @@ export default function ProductDetail() {
     return [];
   }, [product, selectedVariant]);
 
-  // Reset gallery to index 0 whenever the selected variant changes
+  // Reset gallery to index 0 (and the "Notify me" form) whenever the selected variant changes
   useEffect(() => {
     setActiveImg(0);
+    setNotifyState("idle");
   }, [selectedVariant]);
 
   // Wholesale members see their tier price; it applies once the order meets the tier minimum
@@ -183,6 +188,27 @@ export default function ProductDetail() {
   const liked = isInWishlist(product.id);
   const soldOut = stockAvailable <= 0;
   const lowStock = stockAvailable > 0 && stockAvailable <= (setting("product.low_stock_threshold") ?? 5);
+
+  // The request reaches the store's Telegram contact thread (lib/contact-requests.js).
+  const requestRestock = async (/** @type {React.FormEvent} */ e) => {
+    e.preventDefault();
+    const option = formatVariantLabel(selectedVariant) || selectedVariant.sku || "";
+    setNotifyState("sending");
+    try {
+      await sendContactRequest({
+        name: "Restock request",
+        email: notifyEmail.trim(),
+        subject: `Restock request: ${product.name}${option ? ` (${option})` : ""}`,
+        message: `Please email me when ${product.name}${option ? ` (${option})` : ""} is back in stock.\nSKU: ${selectedVariant.sku || "-"}\nPage: ${canonicalUrl}`,
+      });
+      setNotifyState("done");
+    } catch (err) {
+      console.error("Restock request failed:", err);
+      setNotifyState("error");
+    }
+  };
+
+  const hasDescription = Boolean(product.description || product.overview || product.overview_khmer);
 
   const handleAdd = () => {
     if (soldOut) return; 
@@ -355,16 +381,38 @@ export default function ProductDetail() {
             </div>
           </div>
 
+          {soldOut && (
+            <div className="mt-6 border hairline p-5">
+              {notifyState === "done" ? (
+                <p role="status" className="label-mono text-foreground flex items-center gap-2"><Check size={14} /> {t("Thank you. We will email you when it is back.", "សូមអរគុណ។ យើងនឹងផ្ញើអ៊ីមែលទៅអ្នកនៅពេលមានស្តុកវិញ។", "product.notify_thanks")}</p>
+              ) : (
+                <form onSubmit={requestRestock}>
+                  <label htmlFor="notify-email" className="label-mono text-foreground flex items-center gap-2 mb-3"><Bell size={14} /> {t("Notify me when it is back", "ជូនដំណឹងខ្ញុំនៅពេលមានស្តុកវិញ", "product.notify_me")}</label>
+                  <div className="flex gap-2">
+                    <input id="notify-email" type="email" required autoComplete="email" value={notifyEmail} onChange={(e) => setNotifyEmail(e.target.value)} disabled={notifyState === "sending"} placeholder={t("your@email.com", "your@email.com", "product.notify_placeholder")} className="flex-1 min-w-0 border hairline px-4 py-3 text-sm outline-none focus:border-foreground bg-background" />
+                    <button type="submit" disabled={notifyState === "sending"} className="bg-foreground text-background px-5 label-mono hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center">
+                      {notifyState === "sending" ? <Loader2 size={14} className="animate-spin" /> : t("Notify Me", "ជូនដំណឹង", "product.notify_submit")}
+                    </button>
+                  </div>
+                  {notifyState === "error" && <p role="alert" className="text-xs text-destructive mt-2">{t("Could not send. Please try again.", "មិនអាចផ្ញើបានទេ។ សូមព្យាយាមម្តងទៀត។", "product.notify_failed")}</p>}
+                </form>
+              )}
+            </div>
+          )}
+
+          {/* Hidden until the product has a description (admin: Products → Overview), instead of an empty panel. */}
+          {hasDescription && (
           <div className="mt-8 border-t hairline pt-6">
             <button onClick={() => setDescOpen((o) => !o)} aria-expanded={descOpen} className="flex items-center justify-between w-full label-mono text-foreground">
               <span>{t("Description", "ការពិពណ៌នា", "product.description")}</span><Plus size={14} className={`transition-transform ${descOpen ? "rotate-45" : ""}`} />
             </button>
-            {descOpen && (product.description || product.overview || product.overview_khmer) && (
+            {descOpen && (
               <p className="text-sm text-muted-foreground leading-relaxed mt-4 inertia-fade whitespace-pre-line">
                 {t(product.description || product.overview, product.overview_khmer || product.description)}
               </p>
             )}
           </div>
+          )}
 
           {/* TASK 4: Editable Trust Badges */}
           <div className="mt-8 space-y-3 border-t hairline pt-6">

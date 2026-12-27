@@ -25,9 +25,10 @@ export function useSEO({
   const storeName = setting('store.name') || 'NOIR MTD';
 
   useEffect(() => {
-    // FIXED: Changed HTMLElement[] to Element[] to match document.querySelector
-    /** @type {Element[]} */
-    const injectedElements = [];
+    // On cleanup, tags this page added are removed and tags already in index.html get their old value back,
+    // so the default description and share image stay in place for the next page.
+    /** @type {Array<() => void>} */
+    const undo = [];
 
     /**
      * @param {string} attrName 
@@ -38,12 +39,15 @@ export function useSEO({
       if (!content) return;
       let element = document.querySelector(`meta[${attrName}="${attrValue}"]`);
       if (!element) {
-        element = document.createElement('meta');
-        element.setAttribute(attrName, attrValue);
-        document.head.appendChild(element);
-        injectedElements.push(element); 
+        const created = document.createElement('meta');
+        created.setAttribute(attrName, attrValue);
+        document.head.appendChild(created);
+        undo.push(() => created.remove());
+        element = created;
       } else {
-        injectedElements.push(element);
+        const existing = element;
+        const previous = existing.getAttribute('content') ?? '';
+        undo.push(() => existing.setAttribute('content', previous));
       }
       element.setAttribute('content', content);
     };
@@ -63,12 +67,15 @@ export function useSEO({
     const url = canonicalUrl || window.location.href.split('?')[0];
     let link = document.querySelector("link[rel='canonical']");
     if (!link) {
-      link = document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      document.head.appendChild(link);
-      injectedElements.push(link);
+      const created = document.createElement('link');
+      created.setAttribute('rel', 'canonical');
+      document.head.appendChild(created);
+      undo.push(() => created.remove());
+      link = created;
     } else {
-      injectedElements.push(link);
+      const existing = link;
+      const previous = existing.getAttribute('href') ?? '';
+      undo.push(() => existing.setAttribute('href', previous));
     }
     link.setAttribute('href', url);
     
@@ -109,11 +116,7 @@ export function useSEO({
     }
 
     return () => {
-      injectedElements.forEach(el => {
-        if (document.head.contains(el)) {
-          el.remove();
-        }
-      });
+      undo.reverse().forEach((fn) => fn());
       if (script && document.head.contains(script)) script.remove();
       if (breadcrumbScript && document.head.contains(breadcrumbScript)) breadcrumbScript.remove();
     };
