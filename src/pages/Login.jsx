@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLocalization } from "@/lib/localization-context";
+import { loadTelegramLogin, openTelegramLogin, telegramLoginReady } from "@/lib/telegram-login";
 
 // --- ADMIN EMAILS LIST (Fetched from .env) ---
 const getAdminEmails = () => {
@@ -36,10 +37,6 @@ export default function Login() {
   const nextParam = new URLSearchParams(window.location.search).get('next') || '';
   const afterLogin = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/';
 
-  // Refs for Telegram widget
-  const telegramWrapperRef = useRef(null);
-  const isTelegramInjected = useRef(false);
-
   const handleSubmit = async (/** @type {React.FormEvent} */ e) => {
     e.preventDefault();
     setError("");
@@ -66,60 +63,55 @@ export default function Login() {
     }
   };
 
-  const handleTelegramSuccess = async (/** @type {any} */ user) => {
+  const telegramFailed = t("Failed to authenticate with Telegram. Please try again.", "មិនអាចផ្ទៀងផ្ទាត់ជាមួយ Telegram បានទេ។ សូមព្យាយាមម្តងទៀត។", "auth.login.telegram_failed");
+
+  // Load Telegram's script with the page so the popup can open straight from the click.
+  useEffect(() => {
+    if (!isAdminRoute && !isLocalDev) loadTelegramLogin().catch(() => {});
+  }, [isAdminRoute, isLocalDev]);
+
+  const finishTelegramLogin = async (/** @type {any} */ tgUser) => {
     setLoading(true);
     setError("");
-    
     try {
-      const { data, error: functionError } = await supabase.functions.invoke('telegram-auth', {
-        body: { user }
-      });
-
-      if (functionError) throw functionError;
-      if (data?.error) throw new Error(data.error);
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: data.email,
-        password: data.password,
-      });
-
-      if (signInError) throw signInError;
-      
-      // Route based on Telegram's connected email address
-      const userEmail = data.email.toLowerCase().trim();
-      if (ADMIN_EMAILS.includes(userEmail)) {
-        window.location.href = "/admin";
-      } else {
-        window.location.href = afterLogin;
+      const { data, error: functionError } = await supabase.functions.invoke("telegram-auth", { body: { user: tgUser } });
+      if (functionError) {
+        // The function explains what went wrong in its JSON body.
+        let reason = "";
+        try { reason = (await functionError.context?.json())?.error || ""; } catch { /* not JSON */ }
+        throw Object.assign(new Error(reason || functionError.message), { shown: reason });
       }
-      
-    } catch (err) {
+      if (data?.error) throw Object.assign(new Error(data.error), { shown: data.error });
+
+      // New function: one-time token. Older deployments returned a password instead.
+      const { error: signInError } = data?.token_hash
+        ? await supabase.auth.verifyOtp({ token_hash: data.token_hash, type: "email" })
+        : await supabase.auth.signInWithPassword({ email: data.email, password: data.password });
+      if (signInError) throw signInError;
+
+      const userEmail = String(data.email || "").toLowerCase().trim();
+      window.location.href = ADMIN_EMAILS.includes(userEmail) ? "/admin" : afterLogin;
+    } catch (/** @type {any} */ err) {
       console.error("Telegram Auth Error:", err);
-      setError(err.message || t("Failed to authenticate with Telegram. Please try again.", "មិនអាចផ្ទៀងផ្ទាត់ជាមួយ Telegram បានទេ។ សូមព្យាយាមម្តងទៀត។", "auth.login.telegram_failed"));
+      setError(err?.shown || telegramFailed);
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    window.onTelegramAuth = handleTelegramSuccess;
-
-    // Do not inject on Admin route
-    if (!isAdminRoute && !isLocalDev && telegramWrapperRef.current && !isTelegramInjected.current) {
-      isTelegramInjected.current = true;
-      
-      const script = document.createElement("script");
-      script.src = "https://telegram.org/js/telegram-widget.js?22";
-      script.setAttribute("data-telegram-login", import.meta.env.VITE_TELEGRAM_BOT_NAME || "YOUR_BOT_USERNAME"); 
-      script.setAttribute("data-size", "large");
-      script.setAttribute("data-radius", "4");
-      script.setAttribute("data-request-access", "write");
-      script.setAttribute("data-userpic", "false");
-      script.setAttribute("data-onauth", "onTelegramAuth(user)");
-      script.async = true;
-      
-      telegramWrapperRef.current.appendChild(script);
+  const startTelegramLogin = () => {
+    if (loading) return;
+    setError("");
+    if (isLocalDev) {
+      setError("Telegram login only works on the live site (noirmtd.com), the domain set on the bot in @BotFather.");
+      return;
     }
-  }, [isAdminRoute, isLocalDev]);
+    if (!telegramLoginReady()) {
+      setError(t("Telegram is still loading. Please tap the button again in a moment.", "Telegram កំពុងផ្ទុក។ សូមចុចប៊ូតុងម្តងទៀតបន្តិចទៀត។", "auth.login.telegram_loading"));
+      loadTelegramLogin().catch(() => setError(t("Telegram could not load. Check your connection and try again.", "មិនអាចផ្ទុក Telegram បានទេ។ សូមពិនិត្យការតភ្ជាប់ ហើយព្យាយាមម្តងទៀត។", "auth.login.telegram_unavailable")));
+      return;
+    }
+    openTelegramLogin((tgUser) => { if (tgUser) finishTelegramLogin(tgUser); });
+  };
 
   return (
     <AuthLayout
@@ -130,44 +122,21 @@ export default function Login() {
       {!isAdminRoute && (
         <>
           <div className="space-y-4 mb-6 flex flex-col items-center w-full">
-            {isLocalDev ? (
-              <div 
-                className={`relative w-full h-12 overflow-hidden rounded-md border border-input bg-background transition-colors flex items-center justify-center text-sm font-medium ${loading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-accent hover:text-accent-foreground cursor-pointer'}`}
-                onClick={() => {
-                  if (!loading) {
-                    alert("Local Dev Mode: To test actual Telegram Login, you must run this via ngrok or production domain to bypass Telegram's CSP frame blocking.");
-                  }
-                }}
-              >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                  <>
-                    <svg className="w-5 h-5 mr-2 text-[#229ED9]" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.223-.548.223l.188-2.85 5.18-4.686c.223-.195-.054-.285-.346-.111l-6.4 4.024-2.76-.86c-.6-.185-.615-.6.125-.89l10.736-4.133c.5-.186.945.115.825.912z"/>
-                    </svg>
-                    Continue with Telegram (Local)
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className={`relative w-full h-12 overflow-hidden rounded-md border border-input bg-background transition-colors flex items-center justify-center ${loading ? 'opacity-50' : 'hover:bg-accent hover:text-accent-foreground cursor-pointer'}`}>
-                <div className="absolute inset-0 flex items-center justify-center text-sm font-medium pointer-events-none">
-                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : (
-                    <>
-                      <svg className="w-5 h-5 mr-2 text-[#229ED9]" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.223-.548.223l.188-2.85 5.18-4.686c.223-.195-.054-.285-.346-.111l-6.4 4.024-2.76-.86c-.6-.185-.615-.6.125-.89l10.736-4.133c.5-.186.945.115.825.912z"/>
-                      </svg>
-                      {t("Continue with Telegram", "បន្តជាមួយ Telegram", "auth.login.continue_telegram")}
-                    </>
-                  )}
-                </div>
-                
-                {!loading && (
-                  <div className="absolute inset-0 z-50 flex items-center justify-center w-full h-full" style={{ opacity: 0.01 }}>
-                    <div ref={telegramWrapperRef} className="flex items-center justify-center w-full h-full" style={{ transform: "scale(2.5)", transformOrigin: "center" }} />
-                  </div>
-                )}
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={startTelegramLogin}
+              disabled={loading}
+              className="w-full h-12 rounded-md border border-input bg-background transition-colors flex items-center justify-center text-sm font-medium hover:bg-accent hover:text-accent-foreground disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : (
+                <>
+                  <svg className="w-5 h-5 mr-2 text-[#229ED9]" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.223-.548.223l.188-2.85 5.18-4.686c.223-.195-.054-.285-.346-.111l-6.4 4.024-2.76-.86c-.6-.185-.615-.6.125-.89l10.736-4.133c.5-.186.945.115.825.912z"/>
+                  </svg>
+                  {t("Continue with Telegram", "បន្តជាមួយ Telegram", "auth.login.continue_telegram")}
+                </>
+              )}
+            </button>
           </div>
 
           <div className="relative mb-6">
@@ -182,7 +151,7 @@ export default function Login() {
       )}
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
         </div>
       )}

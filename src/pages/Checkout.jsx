@@ -531,7 +531,7 @@ export default function Checkout() {
             </p>
             <div className="space-y-3">
               {!user && (
-                <Link to="/login" className="w-full py-3.5 bg-[#229ED9] text-white label-mono transition-opacity hover:opacity-90 flex justify-center items-center gap-2">
+                <Link to="/login?next=/checkout" className="w-full py-3.5 bg-[#229ED9] text-white label-mono transition-opacity hover:opacity-90 flex justify-center items-center gap-2">
                   {t("Sign In with Telegram", "ចូលគណនីតាម Telegram", "checkout.sign_in_with_telegram")}
                 </Link>
               )}
