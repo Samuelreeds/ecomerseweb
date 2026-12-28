@@ -87,9 +87,13 @@ Deno.serve(async (req) => {
     // First sign-in creates the account; for a returning customer Supabase answers
     // "email_exists", which is expected. (No user list is scanned, so this keeps
     // working however many accounts the store has.)
+    const username = typeof user.username === "string" && /^[A-Za-z0-9_]{4,32}$/.test(user.username) ? user.username : null;
     const { error: createError } = await admin.auth.admin.createUser({
       email,
       email_confirm: true,
+      // app_metadata cannot be changed by the customer: the profile copies the Telegram
+      // username from here (release 17 SQL).
+      app_metadata: { telegram_id: Number(telegramId), telegram_username: username },
       user_metadata: {
         full_name: fullName,
         telegram_id: user.id,
@@ -104,6 +108,17 @@ Deno.serve(async (req) => {
     // One-time sign-in token for that account. generateLink does not send an email.
     const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
     if (linkError) throw linkError;
+
+    // Keep the Telegram username staff see in the admin up to date (customers can change
+    // it). On a first sign-in the profile does not exist yet and this updates nothing: the
+    // profile copies it from the sign-in details when it is created (release 17 SQL).
+    if (link.user?.id) {
+      const { error: profileError } = await admin
+        .from("profiles")
+        .update({ telegram_id: Number(telegramId), telegram_username: username })
+        .eq("id", link.user.id);
+      if (profileError) console.warn("Could not update the Telegram username:", profileError.message);
+    }
 
     return json({ email, token_hash: link.properties.hashed_token });
   } catch (err) {

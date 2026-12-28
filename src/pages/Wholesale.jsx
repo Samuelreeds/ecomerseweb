@@ -13,6 +13,7 @@ import { useLocalization } from "@/lib/localization-context";
 import { useSEO } from "@/hooks/useSEO";
 import { toast } from "@/components/ui/use-toast";
 import { CAMBODIA_PROVINCES } from "@/lib/cambodia";
+import { telegramAccount, telegramHandle } from "@/lib/telegram-account";
 import Reveal from "@/components/store/Reveal";
 import Spinner from "@/components/store/Spinner";
 
@@ -114,6 +115,7 @@ export default function Wholesale() {
       ...f,
       contact_name: f.contact_name || user.full_name || "",
       phone: f.phone || user.phone || "",
+      telegram: f.telegram || telegramHandle(telegramAccount(user)),
       company_name: f.company_name || (status === "rejected" ? application?.company_name || "" : ""),
     }));
   }, [user?.id, status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -292,7 +294,9 @@ export default function Wholesale() {
         </span>
       </label>
 
-      <p className="text-xs text-muted-foreground">{t("We will reply to", "យើងនឹងឆ្លើយតបទៅ", "wholesale.reply_to")} <span className="font-mono">{user?.email}</span></p>
+      {telegramAccount(user)
+        ? <p className="text-xs text-muted-foreground">{t("We will reply by phone or on Telegram.", "យើងនឹងឆ្លើយតបតាមទូរស័ព្ទ ឬតេឡេក្រាម។", "wholesale.reply_telegram")}</p>
+        : <p className="text-xs text-muted-foreground">{t("We will reply to", "យើងនឹងឆ្លើយតបទៅ", "wholesale.reply_to")} <span className="font-mono">{user?.email}</span></p>}
       {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
       <button type="submit" disabled={submitting || missing} className="bg-foreground text-background px-6 py-3 label-mono hover:opacity-85 disabled:opacity-40 transition-opacity">
         {submitting ? t("Sending…", "កំពុងផ្ញើ…", "wholesale.sending") : t("Apply for a wholesale account", "ដាក់ពាក្យសុំគណនីលក់ដុំ", "wholesale.apply")}

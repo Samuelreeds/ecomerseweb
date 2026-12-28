@@ -1,99 +1,98 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+// Staff alerts in the NOIR Telegram group: new orders, payment and deposit receipts, and
+// contact-form messages.
+//
+// The database triggers (release 17 SQL) send only { table, id, kind }. This function reads
+// that row itself with the service role and builds the message from it, so nobody else can
+// make the bot post their own text. Every alert sent is recorded in telegram_alerts_sent,
+// so the same alert is never posted twice.
+//
+// Secrets: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, and the group topics
+// TELEGRAM_ORDER_THREAD_ID, TELEGRAM_TX_THREAD_ID, TELEGRAM_CONTACT_THREAD_ID (a missing topic
+// posts in the group's main chat). Optional ADMIN_URL (default https://admin.noirmtd.com).
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+// Deploy: npx supabase functions deploy telegram-notification --no-verify-jwt
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildAlert, parseRequest, receiptObjectPath, RECEIPT_LINK_DAYS, type Extra } from "./alerts.ts";
 
-const TELEGRAM_BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN')
-const TELEGRAM_CHAT_ID = Deno.env.get('TELEGRAM_CHAT_ID') 
-const TELEGRAM_ORDER_THREAD_ID = Deno.env.get('TELEGRAM_ORDER_THREAD_ID')
-const TELEGRAM_TX_THREAD_ID = Deno.env.get('TELEGRAM_TX_THREAD_ID')
-const TELEGRAM_CONTACT_THREAD_ID = Deno.env.get('TELEGRAM_CONTACT_THREAD_ID')
+const COLUMNS = {
+  orders: "id, user_id, created_at, grand_total, payment_method, sales_channel, shipping_address, transaction_receipt_url, deposit_receipt_url",
+  contacts: "id, created_at, name, email, subject, message",
+};
+const THREAD_SECRET = { order: "TELEGRAM_ORDER_THREAD_ID", payment: "TELEGRAM_TX_THREAD_ID", contact: "TELEGRAM_CONTACT_THREAD_ID" };
 
-serve(async (req) => {
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const ask = parseRequest(await req.json().catch(() => null));
+  if (!ask) return json({ error: "Not an alert request" }, 400);
+
   try {
-    const payload = await req.json()
-    const table = payload.table
-    const type = payload.type
-    const record = payload.record
-    const oldRecord = payload.old_record
+    const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+    const chatId = Deno.env.get("TELEGRAM_CHAT_ID");
+    if (!token || !chatId) throw new Error("TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set");
+    const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
-    if (!record) {
-      return new Response("No record data found", { status: 400 })
-    }
+    const { data: row, error } = await db.from(ask.table).select(COLUMNS[ask.table]).eq("id", ask.id).maybeSingle();
+    if (error) throw error;
+    if (!row) return json({ skipped: "no such row" });
 
-    let message = ""
-    let threadId = ""
-
-    // 1. NEW ORDERS (INSERT on orders table)
-    if (table === 'orders' && type === 'INSERT') {
-      threadId = TELEGRAM_ORDER_THREAD_ID || "";
-      message = `
-🚨 <b>NEW ORDER RECEIVED!</b> 🚨
-
-<b>Order ID:</b> MA-${record.id.slice(-8).toUpperCase()}
-<b>Customer:</b> ${record.shipping_address?.name || 'N/A'}
-<b>Phone:</b> ${record.shipping_address?.phone || 'N/A'}
-<b>Amount:</b> $${record.grand_total?.toFixed(2) || 0}
-<b>Payment:</b> ${record.payment_method?.toUpperCase()}
-
-<a href="https://your-store-url.com/admin/orders">Log in to Dashboard</a> to view details.`;
-    }
-
-    // 2. TRANSACTIONS (UPDATE on orders table when receipt URL is added)
-    else if (table === 'orders' && type === 'UPDATE') {
-      // Only send if the receipt was JUST uploaded (was empty before, but has data now)
-      if (record.transaction_receipt_url && (!oldRecord || !oldRecord.transaction_receipt_url)) {
-        threadId = TELEGRAM_TX_THREAD_ID || "";
-        message = `
-💳 <b>NEW PAYMENT RECEIPT UPLOADED!</b> 💳
-
-<b>Order ID:</b> MA-${record.id.slice(-8).toUpperCase()}
-<b>Amount:</b> $${record.grand_total?.toFixed(2) || 0}
-<b>Status:</b> Needs Verification
-
-<a href="${record.transaction_receipt_url}">🖼️ View Receipt Image</a>
-
-<a href="https://your-store-url.com/admin/orders">Log in to Dashboard</a> to verify and process.`;
-      } else {
-         return new Response("Update ignored (not a receipt upload)", { status: 200 })
+    const extra: Extra = { adminUrl: Deno.env.get("ADMIN_URL") || "https://admin.noirmtd.com", now: new Date() };
+    if (ask.table === "orders") {
+      // Receipts are private: give staff a link that works for a few days.
+      const value = ask.kind === "receipt" ? row.transaction_receipt_url : ask.kind === "deposit" ? row.deposit_receipt_url : null;
+      const path = receiptObjectPath(value);
+      if (path) {
+        const { data } = await db.storage.from("receipts").createSignedUrl(path, RECEIPT_LINK_DAYS * 24 * 3600);
+        extra.receiptLink = data?.signedUrl ?? null;
+      } else if (typeof value === "string" && value.startsWith("https://")) {
+        extra.receiptLink = value;
+      }
+      // The customer's Telegram, so staff can message them (column added by release 17).
+      if (row.user_id) {
+        const { data: profile } = await db.from("profiles").select("telegram_username").eq("id", row.user_id).maybeSingle();
+        extra.telegram = profile?.telegram_username ?? null;
       }
     }
 
-    // 3. CONTACT INQUIRIES (INSERT on contacts table)
-    else if (table === 'contacts' && type === 'INSERT') {
-      threadId = TELEGRAM_CONTACT_THREAD_ID || "";
-      message = `
-✉️ <b>NEW CONTACT INQUIRY!</b> ✉️
+    const alert = buildAlert(ask, row, extra);
+    if ("skip" in alert) return json({ skipped: alert.skip });
 
-<b>Name:</b> ${record.name}
-<b>Email:</b> ${record.email}
-<b>Subject:</b> ${record.subject || 'N/A'}
-
-<b>Message:</b>
-${record.message}`;
-    }
-    
-    else {
-      return new Response("Event not routed", { status: 200 })
+    // Record the alert before sending it: a second request for the same alert stops here.
+    let recorded = true;
+    const { error: claimError } = await db.from("telegram_alerts_sent").insert({ alert_key: alert.key });
+    if (claimError) {
+      if (claimError.code === "23505") return json({ skipped: "already sent" });
+      // The table comes with the release 17 SQL; until it is run, send without the check.
+      if (claimError.code === "42P01" || claimError.code === "PGRST205") recorded = false;
+      else throw claimError;
     }
 
-    // Send to Telegram if a message was formatted
-    if (message && threadId) {
-        const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: TELEGRAM_CHAT_ID,
-            message_thread_id: threadId,
-            text: message,
-            parse_mode: 'HTML',
-            disable_web_page_preview: true
-          })
-        })
-        const result = await response.json()
-        return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } })
+    const thread = Number(Deno.env.get(THREAD_SECRET[alert.thread]) || "");
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        ...(Number.isInteger(thread) && thread > 0 ? { message_thread_id: thread } : {}),
+        text: alert.text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok || !result.ok) {
+      // Not sent: forget it, so a later request can try again.
+      if (recorded) await db.from("telegram_alerts_sent").delete().eq("alert_key", alert.key);
+      console.error("Telegram refused the alert:", res.status, result.description);
+      return json({ error: "Telegram refused the alert" }, 502);
     }
-
-    return new Response("No target thread available", { status: 200 })
-
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), { status: 500 })
+    return json({ sent: alert.thread });
+  } catch (err) {
+    console.error("telegram-notification failed:", err);
+    return json({ error: "The alert could not be sent" }, 500);
   }
-})
+});

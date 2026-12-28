@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Check } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { useLocalization } from "@/lib/localization-context";
+import { telegramAccount, telegramHandle } from "@/lib/telegram-account";
 
 export default function AccountProfile() {
   const { user, reloadUser } = /** @type {any} */ (useOutletContext());
@@ -32,6 +33,8 @@ export default function AccountProfile() {
     }
   };
 
+  // Telegram sign-ins have a stand-in email: show their Telegram username instead.
+  const telegram = telegramAccount(user);
   const joined = user?.created_at ? new Date(user.created_at).toLocaleDateString(language === "KH" ? "km-KH" : "en-US", { year: "numeric", month: "long" }) : "—";
 
   return (
@@ -40,7 +43,9 @@ export default function AccountProfile() {
         <h2 className="font-display text-2xl tracking-[-0.04em] mb-6">{t("Details", "ព័ត៌មានលម្អិត", "account.profile.details")}</h2>
         <div className="border hairline divide-y hairline bg-white">
           {[
-            [t("Email", "អ៊ីមែល", "account.profile.email"), user?.email || "—"],
+            telegram
+              ? [t("Telegram", "តេឡេក្រាម", "account.profile.telegram"), telegramHandle(telegram) || t("Connected (no username)", "បានភ្ជាប់ (គ្មានឈ្មោះអ្នកប្រើ)", "account.profile.telegram_no_username")]
+              : [t("Email", "អ៊ីមែល", "account.profile.email"), user?.email || "—"],
             [t("Role", "តួនាទី", "account.profile.role"), user?.role || t("Customer", "អតិថិជន", "account.profile.customer")],
             [t("Member since", "សមាជិកតាំងពី", "account.profile.member_since"), joined],
           ].map(([k, v]) => (

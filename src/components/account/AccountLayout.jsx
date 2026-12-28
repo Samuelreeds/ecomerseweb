@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/AuthContext";
 import Spinner from "@/components/store/Spinner";
 import { User, ShoppingBag, MapPin, LogOut, Home } from "lucide-react";
 import { useLocalization } from "@/lib/localization-context";
+import { telegramAccount, telegramHandle } from "@/lib/telegram-account";
 
 const NAV = [
   { id: "profile", to: "/account", icon: User, end: true },
@@ -39,15 +40,20 @@ export default function AccountLayout() {
   }
 
   const isActive = (/** @type {any} */ item) => item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
+  // Telegram sign-ins have a stand-in email: show their Telegram username instead.
+  const telegram = telegramAccount(user);
+  const signedInAs = telegram
+    ? telegramHandle(telegram) || t("Telegram account", "គណនីតេឡេក្រាម", "account.telegram_account")
+    : user.email;
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 md:px-8 py-8 md:py-14">
       <header className="mb-10">
         <p className="label-mono text-muted-foreground mb-2">— {t("Account", "គណនី", "account.eyebrow")}</p>
         <h1 className="font-display text-4xl md:text-6xl tracking-[-0.04em] leading-none">
-          {user.full_name || user.email?.split("@")[0] || t("Member", "សមាជិក", "account.member")}.
+          {user.full_name || (telegram ? telegram.username : user.email?.split("@")[0]) || t("Member", "សមាជិក", "account.member")}.
         </h1>
-        <p className="label-mono text-muted-foreground text-[10px] mt-3">{user.email} · {user.role || customer}</p>
+        <p className="label-mono text-muted-foreground text-[10px] mt-3">{signedInAs} · {user.role || customer}</p>
       </header>
 
       <div className="grid md:grid-cols-[200px_1fr] gap-8 md:gap-12">
