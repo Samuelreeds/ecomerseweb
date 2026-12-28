@@ -46,7 +46,11 @@ export function buildNoirCatalog(products, priceVariant, formatPrice) {
       ? Number(variant.price) : variant.price;
     if (Number.isFinite(base) && base >= 0) {
       const { final } = priceVariant(product, variant);
-      if (Number.isFinite(final) && final >= 0) item.priceText = formatPrice(final);
+      if (Number.isFinite(final) && final >= 0) {
+        item.priceText = formatPrice(final);
+        // Show the regular price struck through, as the shop cards do.
+        if (final < base) item.wasText = formatPrice(base);
+      }
     }
     return [sku, item];
   }));

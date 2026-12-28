@@ -25,13 +25,27 @@ function readSaved() {
 }
 
 const Fruit = ({ name }) => <img className="fruit" src={assets + name + ".svg"} width="88" height="74" alt="" />;
-const Photo = ({ name, label, mode = "styled" }) => {
-  if (mode === "bottle") return <img src={assets + name + ".jpg"} width="1254" height="1254" alt={label} />;
-  if (mode === "campaign") return <span role="img" aria-label={label} className={"poster " + name} />;
-  return <span className="still" role="img" aria-label={label} style={/** @type {import("react").CSSProperties} */ ({ "--crop": crops[keys.indexOf(name)] })} />;
+
+// An uploaded picture replaces the built-in sprite but keeps its frame.
+const cover = (src) => src ? { backgroundImage: `url(${JSON.stringify(String(src))})`, backgroundSize: "cover", backgroundPosition: "center" } : {};
+
+// Plain admin text; in English the last word of a multi-word heading is set in italics.
+function Accent({ text, english, breakLine = false }) {
+  const value = String(text ?? "");
+  const cut = value.trim().lastIndexOf(" ");
+  if (!english || cut < 1) return value;
+  const head = value.trim().slice(0, cut);
+  return <>{head}{breakLine ? <br /> : " "}<em>{value.trim().slice(cut + 1)}</em></>;
+}
+
+const Photo = ({ name, label, mode = "styled", pictures }) => {
+  if (mode === "bottle") return <img src={pictures.bottle(name)} width="1254" height="1254" alt={label} />;
+  if (mode === "campaign") return <span role="img" aria-label={label} className={"poster " + name} style={cover(pictures.splash(name))} />;
+  return <span className="still" role="img" aria-label={label}
+    style={/** @type {import("react").CSSProperties} */ ({ "--crop": crops[keys.indexOf(name)], ...cover(pictures.photo(name)) })} />;
 };
 
-function Hero({ label, onView, onFind, onShop }) {
+function Hero({ label, english, pictures, onView, onFind, onShop }) {
   const [slide, setSlide] = useState(0);
   const origin = useRef(null);
   const hero = useRef(null);
@@ -57,10 +71,10 @@ function Hero({ label, onView, onFind, onShop }) {
         }
       }}>
       <article className={"slide intro" + (slide === 0 ? " active" : "")} aria-hidden={slide !== 0} {...(slide ? { inert: "" } : {})}>
-        <div className="hero-img"><img src={assets + "splash.webp"} width="1944" height="809" alt={"NOIR · " + keys.map(label).join(", ")} /></div>
+        <div className="hero-img"><img src={label("hero_image")} width="1944" height="809" alt={"NOIR · " + keys.map(label).join(", ")} /></div>
         <div className="hero-copy">
           <p className="overline">{label("homecare")}</p>
-          <h1>{label("product") === "Dishwashing Liquid" ? <>Dishwashing<br /><em>Liquid</em></> : label("product")}</h1>
+          <h1><Accent text={label("product")} english={english} breakLine /></h1>
           <p className="intro-line">{label("tagline")}</p>
           <div className="hero-links">
             <a className="button" href="#collection" onClick={onShop}>{label("shopAll")}</a>
@@ -71,7 +85,7 @@ function Hero({ label, onView, onFind, onShop }) {
       {keys.map((key, i) => (
         <article key={key} className={"slide feature " + key + (slide === i+1 ? " active" : "")}
           {...(slide === i+1 ? {} : { inert: "" })} aria-hidden={slide !== i+1}>
-          <div className="scene" role="img" aria-label={"NOIR " + label(key)} />
+          <div className="scene" role="img" aria-label={"NOIR " + label(key)} style={cover(pictures.splash(key))} />
           <div className="hero-copy">
             <p className="overline">{label("product")}</p>
             <h2>{label(key)}</h2>
@@ -104,7 +118,7 @@ function Hero({ label, onView, onFind, onShop }) {
 function Story({ label }) {
   return <>
     <section id="story" className="story">
-      <div className="story-photo"><img src={assets + "green-apple-kitchen.jpg"} width="1254" height="1254" loading="lazy" alt={"NOIR " + label("apple")} /></div>
+      <div className="story-photo"><img src={label("story_image")} width="1254" height="1254" loading="lazy" alt={"NOIR " + label("apple")} /></div>
       <div className="stamp" aria-hidden="true">
         <svg viewBox="0 0 160 160">
           <defs><path id="stamp-top" d="M 23,80 A 57,57 0 0,1 137,80" /><path id="stamp-bottom" d="M 14,80 A 66,66 0 0,0 146,80" /></defs>
@@ -125,7 +139,7 @@ function Story({ label }) {
       </div>
     </section>
     <section id="wholesale" className="trade">
-      <img src={assets+"fruit.jpg"} width="1774" height="887" alt="" loading="lazy" />
+      <img src={label("trade_image")} width="1774" height="887" alt="" loading="lazy" />
       <div>
         <p className="overline">{label("trade")}</p><h2>{label("tradeTitle")}</h2>
         <p>{label("tradeBody")}</p>
@@ -172,6 +186,15 @@ export default function NoirCollection({ products, enabled, loading }) {
   const label = key => setting("home.scents." + key);
   const item = key => catalog[NOIR_SKUS[keys.indexOf(key)]];
   const title = key => [label(key), label("product"), label("vol")].join(" · ");
+  const english = language !== "KH";
+  const pictures = {
+    photo: k => label(k + "_photo"),
+    splash: k => label(k + "_splash"),
+    bottle: k => label(k + "_bottle") || assets + k + ".jpg",
+  };
+  const price = (entry, className) => entry.wasText
+    ? <span className={className}><s className="was">{entry.wasText}</s> <span className="now">{entry.priceText}</span></span>
+    : <span className={className}>{entry.priceText}</span>;
   const [saved, setSaved] = useState(readSaved);
   const [notice, setNotice] = useState("");
   const [panel, setPanel] = useState(null);
@@ -217,10 +240,10 @@ export default function NoirCollection({ products, enabled, loading }) {
 
   return <div id="noir-home"><div className="noir-shell" lang={language === "KH" ? "km" : "en"}>
     {enabled && <>
-      <Hero label={label} onView={detail} onFind={start} onShop={toCollection} />
+      <Hero label={label} english={english} pictures={pictures} onView={detail} onFind={start} onShop={toCollection} />
       <section id="collection" className="section collection" aria-labelledby="collection-title">
         <div className="section-head">
-          <h2 id="collection-title" tabIndex={-1}>{language === "KH" ? "ផលិតផលរបស់យើង" : <>The <em>Collection</em></>}</h2>
+          <h2 id="collection-title" tabIndex={-1}><Accent text={label("collection_title")} english={english} /></h2>
           <div className="collection-tools">
             <button className="finder-link" data-panel="quiz" onClick={start}><Sparkles /><span>{label("finder")}</span></button>
             <button className="icon-btn saved-link" data-panel="saved" aria-label={label("saved")+" ("+saved.length+")"} onClick={() => setPanel({ type: "saved" })}>
@@ -232,10 +255,10 @@ export default function NoirCollection({ products, enabled, loading }) {
           {keys.map(k => <article className="tile" key={k}>
             <button className="tile-main" data-product={k} onClick={() => detail(k)}>
               <span className={"tile-photo " + k}>
-                <Photo name={k} label={title(k)} /><Photo name={k} label="" mode="campaign" />
+                <Photo name={k} label={title(k)} pictures={pictures} /><Photo name={k} label="" mode="campaign" pictures={pictures} />
                 <span className="quick">{label("view")}</span>
               </span>
-              <span className="tile-info"><span className="tile-name">{label(k)}</span><span className="tile-price">{item(k).priceText}</span></span>
+              <span className="tile-info"><span className="tile-name">{label(k)}</span>{price(item(k), "tile-price")}</span>
               <span className="tile-type">{label("product")} · {label("vol")}</span>{stock(k)}
             </button>
             {saveButton(k)}
@@ -264,8 +287,8 @@ export default function NoirCollection({ products, enabled, loading }) {
           {!saved.length && <p className="empty">{label("noSaved")}</p>}
           {saved.map(k => <div className="row" key={k}>
             <button data-product={k} onClick={() => detail(k)}>
-              <Photo name={k} label={title(k)} />
-              <span className="row-info"><span><b>{label(k)}</b><small>{label("product")} · {label("vol")}</small></span><span>{item(k).priceText}</span></span>
+              <Photo name={k} label={title(k)} pictures={pictures} />
+              <span className="row-info"><span><b>{label(k)}</b><small>{label("product")} · {label("vol")}</small></span>{price(item(k))}</span>
             </button>
             {saveButton(k)}
           </div>)}
@@ -274,7 +297,7 @@ export default function NoirCollection({ products, enabled, loading }) {
       </section>}
       {panel.type === "detail" && <div className="detail">
         <div className="gallery">
-          <div className="showcase"><Photo name={key} label={title(key)} mode={panel.photo} /></div>
+          <div className="showcase"><Photo name={key} label={title(key)} mode={panel.photo} pictures={pictures} /></div>
           <div className="tabs" role="group" aria-label={label("photos")}>
             {["styled","campaign","bottle"].map(mode =>
               <button key={mode} data-photo={mode} aria-pressed={mode === panel.photo} onClick={() => setPanel({ ...panel, photo: mode })}>
@@ -285,7 +308,7 @@ export default function NoirCollection({ products, enabled, loading }) {
         <div className="detail-copy" aria-live="polite">
           <p className="overline">{label(panel.match ? "recommendation" : "product")}</p>
           <h2 id="panel-title" tabIndex={-1}>{label(key)}</h2>
-          <p className="price">{active.priceText}<span className={active.priceText ? "" : "size-only"}>{label("vol")}</span></p>{stock(key)}
+          <p className="price">{active.wasText && <><s className="was">{active.wasText}</s> </>}{active.priceText}<span className={active.priceText ? "" : "size-only"}>{label("vol")}</span></p>{stock(key)}
           <p className="scent-desc">{label(key+"Desc")} {label("format")}</p>
           <div className="switcher" role="group" aria-label={label("choose")}>
             {keys.map(k => <button key={k} data-switch={k} aria-pressed={key === k} aria-label={label(k)} title={label(k)}

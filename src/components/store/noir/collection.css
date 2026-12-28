@@ -493,3 +493,7 @@
 #noir-home :lang(km) .overline { font-size: 1rem; }
 #noir-home .tile-photo { background-color:var(--wash); }
 #noir-home .detail-tools button:disabled { opacity: .6; cursor: progress; }
+
+/* Sale: the regular price struck through before the price paid, as on the shop cards. */
+#noir-home .was{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;font-size:.86em;margin-right:.15em}
+#noir-home .price .was{margin-right:.35em}

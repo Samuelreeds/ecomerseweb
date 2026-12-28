@@ -68,3 +68,12 @@ test("distinguishes a legitimate zero price from an unknown or malformed price",
   assert.equal(catalog[apple].priceText, "$0.00");
   for (const sku of [lemon, lychee, passion]) assert.equal(catalog[sku].priceText, undefined);
 });
+
+test("shows the regular price struck through only when the price paid is lower", () => {
+  const v = variant(lemon, { price: "4.00" });
+  const product = { id: "x", variants: [v] };
+  const sale = () => ({ final: 2.8 });
+  assert.equal(buildNoirCatalog([product], sale, usd)[lemon].wasText, "$4.00");
+  assert.equal(buildNoirCatalog([product], regular, usd)[lemon].wasText, undefined);
+  assert.equal(buildNoirCatalog([product], () => ({ final: 5 }), usd)[lemon].wasText, undefined);
+});

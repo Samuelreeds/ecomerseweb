@@ -64,7 +64,7 @@ const labels = {
   store: ["Online store", "ហាងអនឡាញ"],
 };
 
-export const SCENT_SETTINGS = Object.fromEntries(
+const SCENT_TEXT = Object.fromEntries(
   Object.entries(labels).map(([name, [en, km]]) => [
     `home.scents.${name}`,
     {
@@ -75,3 +75,28 @@ export const SCENT_SETTINGS = Object.fromEntries(
     },
   ])
 );
+
+const assets = "/noir-home/assets/";
+const SCENT_NAMES = { apple: "Green Apple", lemon: "Lemon", lychee: "Lychee", passion: "Passion" };
+
+// Pictures. An empty per-scent photo or splash keeps the built-in illustration.
+const SCENT_IMAGES = {
+  "home.scents.hero_image": { section: "Scent collection", label: "Welcome picture", type: "image", en: assets + "splash.webp", help: "Wide picture on the first slide. About 1944 × 809 px works best." },
+  "home.scents.story_image": { section: "Scent collection", label: "Our story picture", type: "image", en: assets + "green-apple-kitchen.jpg", help: "Square picture beside Our story." },
+  "home.scents.trade_image": { section: "Scent collection", label: "Wholesale banner picture", type: "image", en: assets + "fruit.jpg", help: "Wide background picture behind the wholesale banner." },
+  ...Object.fromEntries(Object.entries(SCENT_NAMES).flatMap(([key, name]) => [
+    [`home.scents.${key}_photo`, { section: "Scent collection", label: `${name}: scent picture`, type: "image", en: "", help: "Square picture on the product tile and the Scent tab. Leave empty to use the built-in illustration." }],
+    [`home.scents.${key}_splash`, { section: "Scent collection", label: `${name}: splash picture`, type: "image", en: "", help: "4:3 picture on the welcome slide, the tile hover and the Splash tab. Leave empty to use the built-in illustration." }],
+    [`home.scents.${key}_bottle`, { section: "Scent collection", label: `${name}: bottle picture`, type: "image", en: assets + key + ".jpg", help: "Square bottle photo on the Bottle tab." }],
+  ])),
+};
+
+export const SCENT_SETTINGS = {
+  ...SCENT_TEXT,
+  "home.scents.collection_title": {
+    section: "Scent collection", label: "Collection heading", type: "text", translatable: true,
+    en: "The Collection", km: "ផលិតផលរបស់យើង",
+    help: "In English the last word is shown in italics.",
+  },
+  ...SCENT_IMAGES,
+};

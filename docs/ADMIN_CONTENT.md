@@ -68,6 +68,9 @@ the editor needs new features; this one is only a reference.
 
 | key | what it does |
 |---|---|
+| `home.scents.enabled` | `true` (default): the scent homepage (`NoirCollection`). `false`: the original homepage sections below. |
+| `home.scents.extra_sections` | also show the original homepage sections below the scents |
+| `home.scents.*` | scent homepage text, plus pictures: `hero_image`, `story_image`, `trade_image`, and per scent (`apple`, `lemon`, `lychee`, `passion`) `<scent>_photo`, `<scent>_splash`, `<scent>_bottle`. An empty `_photo` or `_splash` keeps the built-in illustration. `collection_title`: in English the last word is set in italics. |
 | `home.sections.order` | homepage section order, one per line: `hero`, `marquee`, `featured`, `categories`, `new_arrivals`, `promo`, `best_sellers`. Leaving one out hides it. |
 | `home.<section>.enabled` | show or hide each homepage section |
 | `announcement.enabled` / `.text` / `.link` | bar above the header on every store page |
@@ -94,7 +97,7 @@ storefront and is no longer edited.
 | Menu item | What it edits |
 |---|---|
 | Storefront Content | `site_content` texts, pictures and switches; contact details; the About page's past events (`events` table) |
-| Homepage Slider | `sliders` table |
+| Homepage Slider | `sliders` table (the original homepage only; the scent homepage uses `home.scents.hero_image`) |
 | Popup Advertisement | `advertisements` table, the popup on/off switch (`store_settings.ad_modal_enabled`) and its delay (`home.ad_popup.delay_seconds`) |
 | Shipping & Checkout | shipping fees, tax and Telegram-only checkout (`store_settings`) |
 

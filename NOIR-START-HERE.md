@@ -47,7 +47,7 @@ Check the preview on mobile and desktop. Switch between English and Khmer, compa
 
 The updated homepage works with built-in defaults. If the existing admin editor needs the new fields, review the generated `supabase/sql/site_content_seed.sql` with the database owner and apply it through the usual release process after testing. It updates defaults and labels while preserving existing English and Khmer overrides. No schema change is required for an existing content table.
 
-In **Web Setting → Storefront Content → Scent collection**, edit the bilingual labels and descriptions. Set `home.scents.extra_sections` to true to add the previous homepage sections below the illustrated collection. Set `home.scents.enabled` to false for the previous homepage layout. The navigation still opens the finder. For a full rollback, restore the previous deployment.
+In **Web Setting → Storefront Content → Homepage**, edit the scent homepage's bilingual text and pictures, section by section, with a preview. The original sections are under **Original homepage**; every key is also under **All settings → Scent collection**. Set `home.scents.extra_sections` to true to add the previous homepage sections below the illustrated collection. Set `home.scents.enabled` to false for the previous homepage layout. The navigation still opens the finder. For a full rollback, restore the previous deployment.
 
 ## Verification
 
