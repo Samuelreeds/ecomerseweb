@@ -33,9 +33,9 @@ export default function About() {
   });
 
   // Text: admin override (site_content) → built-in default.
-  // Brand story and image have no template default: empty ones are hidden.
+  // The company story and photograph can still be replaced through Storefront Content.
   const heading = t("About NOIR MTD.", "អំពី NOIR MTD។", "about.heading");
-  const text = t("", undefined, "about.text");
+  const text = t("NOIR MTD Co., Ltd. is a home care company based in Phnom Penh, Cambodia. Our first collection pairs a round 500 mL pump bottle with four fruit scents for washing dishes by hand. Choose Green Apple, Lemon, Lychee or Passion.", "NOIR MTD Co., Ltd. ជាក្រុមហ៊ុនផ្គត់ផ្គង់ផលិតផលថែទាំគេហដ្ឋានដែលមានមូលដ្ឋាននៅរាជធានីភ្នំពេញ ប្រទេសកម្ពុជា។ ផលិតផលដំបូងរបស់យើងគឺទឹកលាងចានក្នុងដបមូលមានក្បាលចុច ចំណុះ ៥០០ មីលីលីត្រ មានបួនក្លិន គឺប៉ោមបៃតង ក្រូចឆ្មារលឿង គូលែន និងផាសិន។", "about.text");
   const imageUrl = setting("about.image") || "";
 
   // Principles: only those filled in are shown; the section hides when none are set.
@@ -76,6 +76,10 @@ export default function About() {
                   {text}
                 </p>
               )}
+              <div className="mt-8 flex flex-wrap gap-5 text-sm">
+                <a className="underline underline-offset-4" href="/noir-home/NOIR_Company_Profile.pdf" target="_blank" rel="noopener noreferrer">{setting("home.scents.profile")} · PDF</a>
+                <SmartLink className="underline underline-offset-4" to="/#scent-finder">{setting("home.scents.finder")}</SmartLink>
+              </div>
             </>
           )}
         </div>

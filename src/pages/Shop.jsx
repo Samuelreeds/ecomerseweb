@@ -48,7 +48,7 @@ export default function Shop() {
   const { t, currency, exchangeRate } = /** @type {any} */ (useLocalization());
   useSEO({
     title: t("Shop The Collection", "ទិញទំនិញ", "shop.seo_title"),
-    description: t("Browse our complete catalog of premium skincare and beauty products.", "ស្វែងរកផលិតផលថែរក្សាស្បែក និងសម្ផស្សទាំងអស់របស់យើង។", "shop.seo_description"),
+    description: t("Shop NOIR home care and explore four fruit scents for your kitchen.", "ស្វែងរកផលិតផលថែទាំគេហដ្ឋាន NOIR និងក្លិនផ្លែឈើបួនជម្រើសសម្រាប់ផ្ទះបាយរបស់អ្នក។", "shop.seo_description"),
     canonicalUrl: `${window.location.origin}/shop`,
     breadcrumbSchema: {
       "@context": "https://schema.org",

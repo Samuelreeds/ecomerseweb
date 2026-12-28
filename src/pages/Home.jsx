@@ -15,25 +15,29 @@ import { useCategories } from "@/hooks/useCategories";
 import Spinner from "@/components/store/Spinner";
 import SmartLink from "@/components/store/SmartLink";
 import CampaignCountdown from "@/components/store/CampaignCountdown";
-import { usePromotions } from "@/lib/promotions";
+import { usePromotions, promoName } from "@/lib/promotions";
+import NoirCollection from "@/components/store/noir/NoirCollection";
+import { NOIR_SKUS } from "@/lib/noir-catalog";
 
 /** @type {any} */
 const Image = BaseImage;
 
 const FALLBACK_SLIDER_IMAGES = [
-  { image_url: "https://images.unsplash.com/photo-1596462502278-27bf85033e5a?q=80&w=2071&auto=format&fit=crop" }
+  { image_url: "/noir-home/assets/splash.webp" }
 ];
 
 
 export default function Home() {
   const { user } = /** @type {any} */ (useAuth());
-  const { t, setting } = /** @type {any} */ (useLocalization());
+  const { t, setting, language } = /** @type {any} */ (useLocalization());
   const storeName = setting("store.name");
   const logo = setting("store.logo");
+  const illustrated = setting("home.scents.enabled") !== false;
+  const legacySections = !illustrated || setting("home.scents.extra_sections") === true;
 
   // --- SEO & STRUCTURED DATA ---
   useSEO({
-    title: t("Official Store", "ហាងផ្លូវការ", "home.seo_title"),
+    title: t("Home Care in Cambodia", "ផលិតផលថែទាំគេហដ្ឋាននៅកម្ពុជា", "home.seo_title"),
     description: setting("store.seo_description"),
     canonicalUrl: window.location.origin,
     schema: {
@@ -60,30 +64,50 @@ export default function Home() {
   const [showAdModal, setShowAdModal] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        // store_settings and categories come from shared cached hooks (useStoreSettings / useCategories).
-        const [prodRes, slidersRes, adRes] = await Promise.all([
-          supabase.from("products").select(PRODUCT_WITH_VARIANTS_SELECT).neq("status", "archived").order("created_at", { ascending: false }).limit(60),
-          supabase.from("sliders").select("*").eq("status", true).order("ordering", { ascending: true }),
-          supabase.from("advertisements").select("*").eq("status", "active").order("ordering", { ascending: true }).limit(1)
-        ]);
-
-        if (prodRes.data) setProducts(await enrichProducts(prodRes.data, user));
-        if (slidersRes.data) setSliders(slidersRes.data);
-        if (adRes.data && adRes.data.length > 0) setActiveAd(adRes.data[0]);
-      } catch (e) {
-        console.error("Error loading home data:", e);
+    let disposed = false;
+    setLoading(true);
+    // Keep this collection available even when newer products fill the classic feed.
+    const loadProducts = async () => {
+      const query = legacySections
+        ? supabase.from("products").select(PRODUCT_WITH_VARIANTS_SELECT)
+            .neq("status", "archived").order("created_at", { ascending: false }).limit(60)
+        : supabase.from("products").select("*, product_variants!inner(*)")
+            .neq("status", "archived").in("product_variants.sku", NOIR_SKUS);
+      const { data, error } = await query;
+      if (error) throw error;
+      const enriched = await enrichProducts(data, user);
+      if (!disposed) setProducts(enriched);
+    };
+    loadProducts().catch(error => {
+      if (!disposed) {
+        setProducts([]);
+        console.error("Home catalog unavailable", error);
       }
-      setLoading(false);
-    })();
-  }, []);
+    }).finally(() => { if (!disposed) setLoading(false); });
+    return () => { disposed = true; };
+  }, [legacySections, user]);
+
+  useEffect(() => {
+    let disposed = false;
+    if (!illustrated) {
+      supabase.from("sliders").select("*").eq("status", true).order("ordering", { ascending: true })
+        .then(({ data }) => { if (!disposed && data) setSliders(data); });
+    }
+    if (settings?.ad_modal_enabled) {
+      supabase.from("advertisements").select("*").eq("status", "active")
+        .order("ordering", { ascending: true }).limit(1)
+        .then(({ data }) => { if (!disposed) setActiveAd(data?.[0] || null); });
+    }
+    return () => { disposed = true; };
+  }, [illustrated, settings?.ad_modal_enabled]);
 
   // Ad popup: once per session, a few seconds after load, when enabled in settings.
   const adDelayMs = Math.max(0, setting("home.ad_popup.delay_seconds") ?? 2) * 1000;
   useEffect(() => {
     if (!settings?.ad_modal_enabled || !activeAd || sessionStorage.getItem('noir_ad_seen')) return;
-    const timer = setTimeout(() => setShowAdModal(true), adDelayMs);
+    const timer = setTimeout(() => {
+      if (!document.querySelector("dialog[open]")) setShowAdModal(true);
+    }, adDelayMs);
     return () => clearTimeout(timer);
   }, [settings?.ad_modal_enabled, activeAd, adDelayMs]);
 
@@ -100,8 +124,8 @@ export default function Home() {
   const heroHeading = t("WELCOME TO NOIR", undefined, "home.hero.heading");
   const heroSubheading = t("DISCOVER OUR LATEST COLLECTION.", undefined, "home.hero.subheading");
 
-  const promoHeading = t("The Signature Glow Series.", undefined, "home.promo.heading");
-  const promoSubheading = t("The Skin-First Approach", undefined, "home.promo.subheading");
+  const promoHeading = t("Explore the collection", "ស្វែងរកផលិតផលរបស់យើង", "home.promo.heading");
+  const promoSubheading = t("NOIR Home Care", "ផលិតផលថែទាំគេហដ្ឋាន NOIR", "home.promo.subheading");
   const promoImage = setting("home.promo.image");
   const promoBtnText = t("Discover", undefined, "home.promo.button_text");
   // A live campaign marked "Feature on the homepage banner" (admin → Campaigns) sets the button
@@ -112,9 +136,13 @@ export default function Home() {
   // Section order and visibility (admin: Homepage → Section order / Show …).
   const marqueeWords = setting("home.marquee.words") || [];
 
-  const sectionOrder = (setting("home.sections.order") || []).filter(
+  const classicOrder = (setting("home.sections.order") || []).filter(
     (/** @type {string} */ name, /** @type {number} */ i, /** @type {string[]} */ all) => all.indexOf(name) === i && setting(`home.${name}.enabled`) !== false
   );
+
+  const sectionOrder = !illustrated ? classicOrder
+    : legacySections ? classicOrder.filter(name => name !== "hero")
+    : featuredCampaign && setting("home.promo.enabled") !== false ? ["promo"] : [];
 
   const activeSliders = sliders.length > 0 ? sliders : FALLBACK_SLIDER_IMAGES;
   // Only real categories from the database (no stock-photo placeholders linking to categories that may not exist).
@@ -130,10 +158,10 @@ export default function Home() {
   const ctaEnabled = currentSliderData.cta_enabled !== false;
 
   useEffect(() => {
-    if (activeSliders.length <= 1 || sliderPaused) return;
+    if (illustrated || activeSliders.length <= 1 || sliderPaused) return;
     const timer = setInterval(() => setCurrentSlide((prev) => (prev + 1) % activeSliders.length), slideIntervalMs);
     return () => clearInterval(timer);
-  }, [activeSliders.length, sliderPaused, slideIntervalMs]);
+  }, [illustrated, activeSliders.length, sliderPaused, slideIntervalMs]);
 
   // Touch swipe for the hero slider
   const onSlideTouchStart = (/** @type {React.TouchEvent} */ e) => { touchStartX.current = e.touches[0].clientX; setSliderPaused(true); };
@@ -306,7 +334,7 @@ export default function Home() {
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white px-6">
             <Reveal>
               <p className="label-mono text-white/80 mb-4">— {promoSubheading}</p>
-              <h2 className="font-display text-5xl md:text-7xl lg:text-8xl tracking-[-0.05em] leading-[0.9] whitespace-pre-line">{promoHeading}</h2>
+              <h2 className="font-display text-5xl md:text-7xl lg:text-8xl tracking-[-0.05em] leading-[0.9] whitespace-pre-line">{promoName(featuredCampaign, language) || promoHeading}</h2>
               {featuredCampaign?.show_countdown && featuredCampaign.ends_at && (
                 <p className="mt-6"><CampaignCountdown endsAt={featuredCampaign.ends_at} className="label-mono bg-white text-black px-3 py-1.5 inline-block" /></p>
               )}
@@ -342,6 +370,7 @@ export default function Home() {
 
   return (
     <div className="bg-background">
+      <NoirCollection enabled={illustrated} products={products} loading={loading} />
       {sectionOrder.map((/** @type {string} */ name) => (
         <React.Fragment key={name}>
           {/* While products load, the spinner takes the place of the first product section. */}

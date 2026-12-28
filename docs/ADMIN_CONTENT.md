@@ -10,7 +10,7 @@ Nothing else is needed on the storefront side: a change shows up on the live sit
 1. `supabase/sql/site_content.sql`: creates the table, the read policy and the `updated_at` trigger.
 2. Editing is allowed for staff with `has_permission('settings', 'update')`, the same rule as
    `store_settings` (policy `site_content_staff_update` in `site_content.sql`).
-3. `supabase/sql/site_content_seed.sql`: adds one row per editable item (433 at the moment).
+3. `supabase/sql/site_content_seed.sql`: adds one row per editable item (see the generated file for the current count).
 4. Optional: `supabase/sql/site_content_import_store_settings.sql` copies today's hero, promo,
    About and trust-badge text from `store_settings`. Run it when the admin portal switches
    to this editor (see "Older store_settings fields" below).

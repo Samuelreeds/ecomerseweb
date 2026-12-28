@@ -1,0 +1,80 @@
+/* Match the homepage type and spacing without changing the checkout or account UI. */
+.noir-store-header,
+.noir-menu,
+.noir-store-footer {
+  --font-mono: NoirDM, NoirKhmer, Arial, sans-serif;
+  --font-display: NoirDisplay, NoirKhmerSerif, Georgia, serif;
+  font-family: var(--font-mono);
+  color: #161614;
+}
+.noir-bar,
+.noir-footer-inner {
+  max-width: 2300px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5.45vw, 10rem);
+}
+.noir-store-header .noir-bar {
+  padding-inline: clamp(1.1rem, calc(14vw - 8rem), min(5.45vw, 10rem));
+}
+.noir-wordmark {
+  height: clamp(2.35rem, 3.1vw, 3.5rem);
+  max-width: 11rem;
+}
+.noir-nav {
+  gap: clamp(1rem, calc(4.8vw - 2.1rem), 3.2rem);
+  font-size: clamp(0.87rem, 1.05vw, 1.08rem);
+}
+.noir-nav-link {
+  padding-block: .65rem;
+  white-space: nowrap;
+}
+.noir-nav-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .4em;
+}
+.noir-tools {
+  gap: clamp(1.15rem, 1.55vw, 2rem);
+}
+.noir-menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  height: 100%;
+  max-height: none;
+  width: min(88vw, 23rem);
+}
+.noir-menu::backdrop {
+  background: rgb(20 22 17 / .4);
+}
+.noir-menu .font-display,
+.noir-store-footer .font-display {
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: -.025em;
+}
+.noir-menu:lang(km) .font-display {
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+.noir-store-footer {
+  padding-top: clamp(3rem, 5vw, 6rem);
+  overflow-wrap: anywhere;
+}
+.noir-store-footer:lang(km) h2 {
+  font-size: 1.8rem;
+  line-height: 1.55;
+}
+.noir-store-footer:lang(km) .label-mono {
+  font-size: .95rem;
+}
+@media (max-width: 767px) {
+  .noir-wordmark { height: 1.95rem; max-width: 6rem; }
+  .noir-tools { gap: .85rem; }
+}
+@media (max-width: 360px) {
+  .noir-store-header .noir-bar { padding-inline: .8rem; }
+  .noir-wordmark { max-width: 5.25rem; }
+  .noir-tools { gap: .65rem; }
+}

@@ -1,3 +1,7 @@
+# NOIR MTD storefront
+
+Start with [NOIR setup, testing and release](NOIR-START-HERE.md) for the React, Vite and Supabase storefront. The Base44 notes below come from the original project template.
+
 # Base44 Project
 
 Use this repository to run and edit the app locally, then publish changes back through Base44.

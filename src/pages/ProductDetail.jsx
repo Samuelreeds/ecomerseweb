@@ -1,6 +1,6 @@
 // @ts-nocheck
-import React, { useState, useEffect, useMemo } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { Heart, Minus, Plus, ShoppingBag, ChevronRight, Truck, RotateCcw, Shield, Check, Bell, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Image as BaseImage } from "@/components/ui/image";
@@ -15,6 +15,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { useQuery } from '@tanstack/react-query';
 import { PRODUCT_WITH_VARIANTS_SELECT, enrichProducts, formatVariantLabel } from "@/lib/product-pricing";
 import { useStoreSettings } from "@/hooks/useStoreSettings";
+import { requestedScent, selectProductVariant } from "@/lib/noir-selection";
+import { normalizeSku } from "@/lib/noir-catalog";
 import { wholesaleTier, wholesaleUnitPrice, packRuleQuantity } from "@/lib/wholesale";
 import { useSalePricing, promoName } from "@/lib/promotions";
 import CampaignCountdown from "@/components/store/CampaignCountdown";
@@ -25,12 +27,21 @@ const Image = BaseImage;
 
 export default function ProductDetail() {
   const { id } = useParams();
+  const { search } = useLocation();
+  const requestedSku = requestedScent(search);
+  // Reset the choice, gallery, form and quantity on product or scent navigation.
+  // A language switch or a data refresh keeps the shopper's manual selection.
+  return <ProductView key={JSON.stringify([id, requestedSku])} id={id} requestedSku={requestedSku} />;
+}
+
+function ProductView({ id, requestedSku }) {
   const navigate = useNavigate();
   const { addItem, toggleWishlist, isInWishlist, closeDrawer } = /** @type {any} */ (useCart());
   const { formatPrice, t, setting, language } = /** @type {any} */ (useLocalization());
   const { user } = useAuth(); 
 
-  const [selectedVariant, setSelectedVariant] = useState(/** @type {any} */ (null));
+  const [choice, setChoice] = useState(null);
+  const viewed = useRef(false);
   const [activeImg, setActiveImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [descOpen, setDescOpen] = useState(true);
@@ -106,14 +117,19 @@ export default function ProductDetail() {
   const product = productData?.product;
   const related = productData?.related || [];
 
-  // Auto-select first available variant on load
+  const selectedVariant = selectProductVariant(product?.variants, requestedSku, choice);
+  const chooseVariant = (variant) => {
+    setChoice({ id: variant.id, sku: normalizeSku(variant.sku) });
+    setQty(1);
+  };
+
   useEffect(() => {
-    if (product && !selectedVariant) {
-      const firstAvailable = product.variants.find(v => v.balances?.available > 0) || product.variants[0];
-      setSelectedVariant(firstAvailable);
-      trackEvent('product_view', { product_id: product.id, variant_id: firstAvailable?.id, metadata: { sku: firstAvailable?.sku } });
-    }
-  }, [product]);
+    if (!selectedVariant || viewed.current) return;
+    viewed.current = true;
+    // Keep even an automatically chosen scent fixed if stock changes.
+    if (!choice) setChoice({ id: selectedVariant.id, sku: normalizeSku(selectedVariant.sku) });
+    trackEvent('product_view', { product_id: product.id, variant_id: selectedVariant.id, metadata: { sku: selectedVariant.sku } });
+  }, [product, selectedVariant, choice]);
 
   // VARIANT IMAGE SYNC LOGIC
   const activeGalleryImages = useMemo(() => {
@@ -149,7 +165,11 @@ export default function ProductDetail() {
   const priced = pricing.variant(product, selectedVariant);
   const currentPrice = priced.final;
   const basePrice = priced.base;
-  const stockAvailable = selectedVariant?.balances?.available ?? 0;
+  const available = Number(selectedVariant?.balances?.available);
+  const stockAvailable = Number.isFinite(available) ? Math.max(0, Math.floor(available)) : 0;
+  useEffect(() => {
+    setQty((current) => Math.max(1, Math.min(current, stockAvailable)));
+  }, [stockAvailable]);
   const hasDiscount = currentPrice < basePrice;
   const discountPct = hasDiscount ? Math.round((1 - currentPrice / basePrice) * 100) : 0;
   
@@ -177,8 +197,36 @@ export default function ProductDetail() {
   if (loading) {
     return <div className="min-h-[60vh] flex items-center justify-center bg-background"><Spinner /></div>;
   }
-  if (!product || !selectedVariant) {
+  if (!product) {
     return <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 bg-background"><p className="font-display text-3xl tracking-[-0.04em]">{t("Product not found.", "រកមិនឃើញផលិតផលទេ។", "product.product_not_found")}</p><Link to="/shop" className="label-mono border-b border-foreground pb-1">{t("Return to Shop", "ត្រឡប់ទៅហាងវិញ", "product.return_to_shop")}</Link></div>;
+  }
+
+  if (!selectedVariant) {
+    const alternatives = product.variants.filter((variant) => variant.id);
+    return (
+      <section className="min-h-[60vh] max-w-2xl mx-auto text-center px-6 py-20">
+        <h1 className="font-display text-3xl">{localizedTitle}</h1>
+        <p role="status" className="mt-5 text-muted-foreground">
+          {t("That scent is unavailable.", "ក្លិននេះមិនមានទេ។", "product.scent_unavailable")}
+        </p>
+        {alternatives.length > 0 && (
+          <div className="my-6">
+            <h2 className="label-mono mb-4">{t("Choose another scent", "ជ្រើសរើសក្លិនផ្សេង", "product.choose_another_scent")}</h2>
+            <div className="flex flex-wrap gap-3 justify-center">
+              {alternatives.map((variant) => (
+                <button key={variant.id} type="button" onClick={() => chooseVariant(variant)} className="py-3 px-4 border hairline hover:border-foreground">
+                  {formatVariantLabel(variant) || variant.sku}
+                  {!(variant.balances?.available > 0) && <> · {t("Sold Out", "អស់ពីស្តុក", "product.sold_out")}</>}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <Link to="/shop" className="inline-block mt-6 label-mono border-b border-foreground pb-1">
+          {t("Return to Shop", "ត្រឡប់ទៅហាងវិញ", "product.return_to_shop")}
+        </Link>
+      </section>
+    );
   }
 
   const trust1 = t("", undefined, "product.trust_1");
@@ -212,8 +260,10 @@ export default function ProductDetail() {
 
   const handleAdd = () => {
     if (soldOut) return; 
-    addItem({ ...product, stock: stockAvailable }, { 
-      variant_id: selectedVariant.id, sku: selectedVariant.sku, size: selectedVariant.size || "Default", scent: selectedVariant.scent || "Default", price: currentPrice, quantity: qty 
+    addItem({ ...product, images: activeGalleryImages, stock: stockAvailable }, {
+      variant_id: selectedVariant.id, sku: selectedVariant.sku,
+      size: selectedVariant.size || "Default", scent: selectedVariant.scent || "Default",
+      price: currentPrice, quantity: qty, max_stock: stockAvailable,
     });
   };
 
@@ -301,7 +351,7 @@ export default function ProductDetail() {
           {product.variants?.length > 1 && (
             <div className="mt-8 border-t hairline pt-6">
               <p className="label-mono text-foreground mb-3 font-bold uppercase tracking-wider">
-                {product.variant_label || t("Shade / Option", "ជម្រើស", "product.shade_option")}: <span className="text-muted-foreground font-normal">{formatVariantLabel(selectedVariant) || selectedVariant.sku}</span>
+                {product.variant_label || t("Scent / Option", "ក្លិន / ជម្រើស", "product.shade_option")}: <span className="text-muted-foreground font-normal">{formatVariantLabel(selectedVariant) || selectedVariant.sku}</span>
               </p>
               
               <div className="flex flex-wrap gap-3">
@@ -319,7 +369,7 @@ export default function ProductDetail() {
                   return (
                     <div key={v.id || idx} className="flex flex-col items-center gap-1.5 w-16">
                     <button
-                      onClick={() => { setSelectedVariant(v); setQty(1); }}
+                      onClick={() => chooseVariant(v)}
                       aria-label={variantText}
                       aria-pressed={isSelected}
                       className={`relative w-16 h-20 rounded-lg overflow-hidden border-2 transition-all p-0.5 bg-background group cursor-pointer ${

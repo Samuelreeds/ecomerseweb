@@ -1,3 +1,5 @@
+import { SCENT_SETTINGS } from "./scent-settings.js";
+
 /**
  * Typed storefront settings the admin portal can change (site_content table).
  *
@@ -94,6 +96,9 @@ export const CONTENT_SETTINGS = {
   "social.tiktok": { section: "Social links", label: "TikTok URL", type: "url", en: "" },
 
   // ---- Homepage layout ----
+  ...SCENT_SETTINGS,
+  "home.scents.enabled": { section: "Scent collection", label: "Use the illustrated NOIR homepage", type: "boolean", en: true, help: "Turn off to restore the original home layout. The finder stays accessible from navigation." },
+  "home.scents.extra_sections": { section: "Scent collection", label: "Show the original shop sections below the collection", type: "boolean", en: false, help: "Uses Homepage section order. The original slider remains available in the classic layout." },
   "home.sections.order": {
     section: "Homepage", label: "Section order (one per line)", type: "list",
     en: "hero\nmarquee\nfeatured\ncategories\nnew_arrivals\npromo\nbest_sellers",
@@ -103,21 +108,21 @@ export const CONTENT_SETTINGS = {
   "home.hero.interval_seconds": { section: "Homepage", label: "Slider: seconds per slide", type: "number", en: 5 },
   "home.hero.button_link": { section: "Homepage", label: "Hero button link (when the slide has none)", type: "url", en: "/shop" },
   "home.marquee.enabled": { section: "Homepage", label: "Show scrolling text strip", type: "boolean", en: true },
-  "home.marquee.words": { section: "Homepage", label: "Scrolling text strip (one item per line)", type: "list", translatable: true, en: "NOIR MTD\nBeauty\nSkincare\nOfficial Store", km: "NOIR MTD\nសម្ផស្ស\nថែរក្សាស្បែក\nហាងផ្លូវការ" },
+  "home.marquee.words": { section: "Homepage", label: "Scrolling text strip (one item per line)", type: "list", translatable: true, en: "NOIR MTD\nHome Care\nDishwashing Liquid\nOfficial Store", km: "NOIR MTD\nផលិតផលថែទាំគេហដ្ឋាន\nទឹកលាងចាន\nហាងផ្លូវការ" },
   "home.featured.enabled": { section: "Homepage", label: "Show Featured products", type: "boolean", en: true },
   "home.featured.limit": { section: "Homepage", label: "Featured: number of products", type: "number", en: 8 },
   "home.categories.enabled": { section: "Homepage", label: "Show Categories", type: "boolean", en: true },
   "home.new_arrivals.enabled": { section: "Homepage", label: "Show New Arrivals", type: "boolean", en: true },
   "home.new_arrivals.limit": { section: "Homepage", label: "New Arrivals: number of products", type: "number", en: 6 },
   "home.promo.enabled": { section: "Homepage", label: "Show promo banner", type: "boolean", en: true },
-  "home.promo.image": { section: "Homepage", label: "Promo banner image", type: "image", en: "https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=2000&auto=format&fit=crop" },
+  "home.promo.image": { section: "Homepage", label: "Promo banner image", type: "image", en: "/noir-home/assets/fruit.jpg" },
   "home.promo.button_link": { section: "Homepage", label: "Promo button link", type: "url", en: "/shop" },
   "home.best_sellers.enabled": { section: "Homepage", label: "Show Best Sellers", type: "boolean", en: true },
   "home.best_sellers.limit": { section: "Homepage", label: "Best Sellers: number of products", type: "number", en: 6 },
   "home.ad_popup.delay_seconds": { section: "Homepage", label: "Ad popup: delay before it opens (seconds)", type: "number", en: 2 },
 
   // ---- About page ----
-  "about.image": { section: "About page", label: "Hero image", type: "image", en: "" },
+  "about.image": { section: "About page", label: "Hero image", type: "image", en: "/noir-home/assets/green-apple-kitchen.jpg" },
   "about.principles.enabled": { section: "About page", label: "Show Principles section", type: "boolean", en: true },
   "about.archive.enabled": { section: "About page", label: "Show Events archive", type: "boolean", en: true },
   "about.cta.enabled": { section: "About page", label: "Show closing call-to-action", type: "boolean", en: true },

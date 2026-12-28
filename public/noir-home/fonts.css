@@ -1,0 +1,6 @@
+@font-face{font-family:NoirDM;src:url(assets/fonts/DMSans_400Regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:NoirDM;src:url(assets/fonts/DMSans_700Bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:NoirDisplay;src:url(assets/fonts/CormorantGaramond_400Regular.woff) format("woff");font-display:swap}
+@font-face{font-family:NoirKhmer;src:url(assets/fonts/khmer.woff) format("woff");font-display:swap}
+@font-face{font-family:NoirKhmerSerif;src:url(assets/fonts/serif-khmer.woff) format("woff");font-display:swap}
+@font-face{font-family:NoirDisplay;src:url(assets/fonts/DisplayItalic.woff) format("woff");font-display:swap;font-style:italic}
